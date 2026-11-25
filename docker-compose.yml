@@ -1,0 +1,14 @@
+# À compléter par l'équipe QA, DevOps (story US-10)
+services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_DATABASE: scolarite
+      MYSQL_ROOT_PASSWORD: secret
+    ports: ["3306:3306"]
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+  mailpit:
+    image: axllent/mailpit
+    ports: ["8025:8025", "1025:1025"]
