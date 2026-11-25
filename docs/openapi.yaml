@@ -1,0 +1,1683 @@
+openapi: 3.1.0
+info:
+  title: API – Module de gestion de la scolarité
+  version: 1.0.0
+  summary: Contrat d'API entre la SPA React et l'API Laravel (story US-01).
+  description: |
+    Contrat figé au soir du jour 2. Toute modification ensuite passe par le tech lead (Laurel)
+    et une pull request relue par le backend et le frontend.
+
+    **Conventions**
+    - Base : `/api/v1`. Corps et réponses en JSON (sauf reçus PDF et exports Excel).
+    - Authentification : jeton Sanctum dans l'en-tête `Authorization: Bearer <token>`.
+    - Montants : entiers dans la plus petite unité de la devise (FCFA, XOF), jamais de décimaux.
+    - Dates : `YYYY-MM-DD` ; horodatages : ISO 8601 en UTC.
+    - Listes paginées : `?page=` et `?per_page=` (défaut 20, max 100) ; réponse `{ data, meta }`.
+    - Erreurs : 401 non connecté, 403 rôle insuffisant, 404 introuvable, 409 conflit d'état,
+      422 validation (format Laravel `{ message, errors }`).
+    - Rôles : `admin`, `accountant` (comptable), `secretary` (secrétariat), `guardian` (parent).
+      Les rôles autorisés sont indiqués dans chaque opération (`x-roles`).
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local (Docker)
+  - url: https://recette.scolarite.example/api/v1
+    description: Recette
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+  - name: Référentiels
+  - name: Élèves et parents
+  - name: Inscriptions
+  - name: Lignes de frais
+  - name: Paiements
+  - name: Webhook MoMo
+  - name: Remboursements
+  - name: Notifications
+  - name: Statistiques
+
+paths:
+  # ───────────────────────────── Auth ─────────────────────────────
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Se connecter
+      operationId: login
+      security: []
+      x-roles: [public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                device_name: { type: string, example: "web" }
+      responses:
+        "200":
+          description: Connexion réussie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { description: Trop de tentatives (5 par minute) }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Se déconnecter (révoque le jeton courant)
+      operationId: logout
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "204": { description: Déconnecté }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Utilisateur connecté et son rôle
+      operationId: me
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "200":
+          description: Utilisateur courant
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ─────────────────────────── Référentiels ───────────────────────────
+  /academic-years:
+    get:
+      tags: [Référentiels]
+      summary: Lister les années scolaires
+      operationId: listAcademicYears
+      x-roles: [admin, accountant, secretary]
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/AcademicYear" } }
+    post:
+      tags: [Référentiels]
+      summary: Créer une année scolaire
+      operationId: createAcademicYear
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicYearInput" }
+      responses:
+        "201":
+          description: Créée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicYear" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /academic-years/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Référentiels]
+      summary: Voir une année scolaire
+      operationId: getAcademicYear
+      x-roles: [admin, accountant, secretary]
+      responses:
+        "200":
+          description: Année
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicYear" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Référentiels]
+      summary: Modifier une année scolaire
+      description: Passer `is_current` à true retire ce statut à l'année précédente.
+      operationId: updateAcademicYear
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicYearInput" }
+      responses:
+        "200":
+          description: Modifiée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicYear" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Référentiels]
+      summary: Supprimer une année sans inscription
+      operationId: deleteAcademicYear
+      x-roles: [admin]
+      responses:
+        "204": { description: Supprimée }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /classes:
+    get:
+      tags: [Référentiels]
+      summary: Lister les classes
+      operationId: listClasses
+      x-roles: [admin, accountant, secretary]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: integer } }
+        - { name: level, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SchoolClass" } }
+    post:
+      tags: [Référentiels]
+      summary: Créer une classe
+      operationId: createClass
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SchoolClassInput" }
+      responses:
+        "201":
+          description: Créée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolClass" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /classes/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Référentiels]
+      summary: Voir une classe
+      operationId: getClass
+      x-roles: [admin, accountant, secretary]
+      responses:
+        "200":
+          description: Classe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolClass" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Référentiels]
+      summary: Modifier une classe
+      operationId: updateClass
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SchoolClassInput" }
+      responses:
+        "200":
+          description: Modifiée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SchoolClass" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Référentiels]
+      summary: Supprimer une classe sans inscription
+      operationId: deleteClass
+      x-roles: [admin]
+      responses:
+        "204": { description: Supprimée }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /fee-types:
+    get:
+      tags: [Référentiels]
+      summary: Lister les types de frais
+      operationId: listFeeTypes
+      x-roles: [admin, accountant, secretary]
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/FeeType" } }
+    post:
+      tags: [Référentiels]
+      summary: Créer un type de frais
+      operationId: createFeeType
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeeTypeInput" }
+      responses:
+        "201":
+          description: Créé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /fee-types/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [Référentiels]
+      summary: Modifier un type de frais
+      operationId: updateFeeType
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeeTypeInput" }
+      responses:
+        "200":
+          description: Modifié
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Référentiels]
+      summary: Supprimer un type de frais jamais facturé
+      operationId: deleteFeeType
+      x-roles: [admin]
+      responses:
+        "204": { description: Supprimé }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /fee-schedules:
+    get:
+      tags: [Référentiels]
+      summary: Lister les barèmes (montant d'un type de frais par niveau et par année)
+      operationId: listFeeSchedules
+      x-roles: [admin, accountant, secretary]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: integer } }
+        - { name: level, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/FeeSchedule" } }
+    post:
+      tags: [Référentiels]
+      summary: Créer un barème
+      operationId: createFeeSchedule
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeeScheduleInput" }
+      responses:
+        "201":
+          description: Créé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeSchedule" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /fee-schedules/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [Référentiels]
+      summary: Modifier un barème (sans effet sur les inscriptions déjà confirmées)
+      operationId: updateFeeSchedule
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeeScheduleInput" }
+      responses:
+        "200":
+          description: Modifié
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeSchedule" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Référentiels]
+      summary: Supprimer un barème
+      operationId: deleteFeeSchedule
+      x-roles: [admin]
+      responses:
+        "204": { description: Supprimé }
+
+  /installment-plans:
+    get:
+      tags: [Référentiels]
+      summary: Lister les plans de tranches
+      operationId: listInstallmentPlans
+      x-roles: [admin, accountant, secretary]
+      parameters:
+        - { name: academic_year_id, in: query, schema: { type: integer } }
+        - { name: level, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/InstallmentPlan" } }
+    post:
+      tags: [Référentiels]
+      summary: Définir le plan de tranches d'un niveau pour une année
+      description: Remplace toutes les tranches du niveau. La somme des pourcentages doit valoir 100, sinon 422.
+      operationId: saveInstallmentPlan
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InstallmentPlanInput" }
+      responses:
+        "201":
+          description: Enregistré
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/InstallmentPlan" } }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /installment-plans/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    delete:
+      tags: [Référentiels]
+      summary: Supprimer une tranche
+      operationId: deleteInstallmentPlan
+      x-roles: [admin]
+      responses:
+        "204": { description: Supprimée }
+
+  # ───────────────────────── Élèves et parents ─────────────────────────
+  /students:
+    get:
+      tags: [Élèves et parents]
+      summary: Lister les élèves
+      description: Un parent ne reçoit que ses propres enfants.
+      operationId: listStudents
+      x-roles: [admin, accountant, secretary, guardian]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - $ref: "#/components/parameters/Search"
+        - { name: class_id, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: Liste paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Student" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+    post:
+      tags: [Élèves et parents]
+      summary: Créer un élève
+      operationId: createStudent
+      x-roles: [admin, secretary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentInput" }
+      responses:
+        "201":
+          description: Créé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /students/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Élèves et parents]
+      summary: Fiche d'un élève (avec parents et inscriptions)
+      operationId: getStudent
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "200":
+          description: Élève
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentDetail" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Élèves et parents]
+      summary: Modifier un élève
+      operationId: updateStudent
+      x-roles: [admin, secretary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentInput" }
+      responses:
+        "200":
+          description: Modifié
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Élèves et parents]
+      summary: Archiver un élève (suppression logique)
+      operationId: deleteStudent
+      x-roles: [admin]
+      responses:
+        "204": { description: Archivé }
+  /students/{id}/guardians:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Élèves et parents]
+      summary: Rattacher un parent à un élève
+      operationId: attachGuardian
+      x-roles: [admin, secretary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [guardian_id, relationship]
+              properties:
+                guardian_id: { type: integer }
+                relationship: { type: string, enum: [father, mother, tutor, other] }
+                is_payer:
+                  type: boolean
+                  default: false
+                  description: Un seul parent payeur par élève ; le précédent perd ce statut.
+      responses:
+        "200":
+          description: Rattaché
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentDetail" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /guardians:
+    get:
+      tags: [Élèves et parents]
+      summary: Lister les parents
+      operationId: listGuardians
+      x-roles: [admin, secretary]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - $ref: "#/components/parameters/Search"
+      responses:
+        "200":
+          description: Liste paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Guardian" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+    post:
+      tags: [Élèves et parents]
+      summary: Créer un parent (et son compte de connexion)
+      operationId: createGuardian
+      x-roles: [admin, secretary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GuardianInput" }
+      responses:
+        "201":
+          description: Créé ; un e-mail d'activation du compte est envoyé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Guardian" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /guardians/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Élèves et parents]
+      summary: Voir un parent
+      operationId: getGuardian
+      x-roles: [admin, secretary]
+      responses:
+        "200":
+          description: Parent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Guardian" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Élèves et parents]
+      summary: Modifier un parent
+      operationId: updateGuardian
+      x-roles: [admin, secretary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GuardianInput" }
+      responses:
+        "200":
+          description: Modifié
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Guardian" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Élèves et parents]
+      summary: Supprimer un parent sans enfant rattaché
+      operationId: deleteGuardian
+      x-roles: [admin]
+      responses:
+        "204": { description: Supprimé }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ─────────────────────────── Inscriptions ───────────────────────────
+  /enrollments:
+    get:
+      tags: [Inscriptions]
+      summary: Lister les inscriptions
+      operationId: listEnrollments
+      x-roles: [admin, accountant, secretary, guardian]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - { name: academic_year_id, in: query, schema: { type: integer } }
+        - { name: class_id, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/EnrollmentStatus" } }
+      responses:
+        "200":
+          description: Liste paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Enrollment" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+    post:
+      tags: [Inscriptions]
+      summary: Créer une inscription (statut pending)
+      description: |
+        Génère immédiatement la ligne de frais d'inscription. Les tranches de scolarité
+        et les frais généraux sont générés à la confirmation (US-14, US-16).
+      operationId: createEnrollment
+      x-roles: [admin, secretary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EnrollmentInput" }
+      responses:
+        "201":
+          description: Créée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Enrollment" }
+        "409":
+          description: L'élève est déjà inscrit pour cette année
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /enrollments/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Inscriptions]
+      summary: Voir une inscription
+      operationId: getEnrollment
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "200":
+          description: Inscription
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Enrollment" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /enrollments/{id}/confirm:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Inscriptions]
+      summary: Confirmer une inscription et générer les frais
+      description: |
+        Exige que les frais d'inscription soient payés en totalité. Génère les tranches selon le plan
+        du niveau et les frais généraux obligatoires et choisis. Idempotent : une inscription déjà
+        confirmée renvoie 409.
+      operationId: confirmEnrollment
+      x-roles: [admin, secretary]
+      responses:
+        "200":
+          description: Confirmée, lignes de frais générées
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Statement" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /enrollments/{id}/statement:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Inscriptions]
+      summary: Relevé des frais (dû, payé, reste, statut par ligne)
+      operationId: getStatement
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "200":
+          description: Relevé
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Statement" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ────────────────────────── Lignes de frais ──────────────────────────
+  /enrollments/{id}/fees:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Lignes de frais]
+      summary: Lister les lignes de frais d'une inscription
+      operationId: listEnrollmentFees
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "200":
+          description: Lignes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/StudentFee" } }
+    post:
+      tags: [Lignes de frais]
+      summary: Ajouter un frais général à une inscription
+      operationId: addEnrollmentFee
+      x-roles: [admin, secretary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fee_type_id]
+              properties:
+                fee_type_id: { type: integer, description: Type de frais de nature `general` }
+                due_date: { type: string, format: date }
+      responses:
+        "201":
+          description: Ligne créée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentFee" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /fees/{id}/waive:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    patch:
+      tags: [Lignes de frais]
+      summary: Annuler (exonérer) une ligne de frais non payée
+      operationId: waiveFee
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 255 }
+      responses:
+        "200":
+          description: Ligne passée en waived
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentFee" }
+        "409":
+          description: La ligne a déjà reçu un paiement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  # ──────────────────────────── Paiements ────────────────────────────
+  /payments:
+    get:
+      tags: [Paiements]
+      summary: Lister les paiements
+      description: Un parent ne voit que les paiements de ses enfants.
+      operationId: listPayments
+      x-roles: [admin, accountant, secretary, guardian]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - $ref: "#/components/parameters/Search"
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/PaymentStatus" } }
+        - { name: method, in: query, schema: { $ref: "#/components/schemas/PaymentMethod" } }
+        - { name: class_id, in: query, schema: { type: integer } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Liste paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Payment" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+  /payments/momo:
+    post:
+      tags: [Paiements]
+      summary: Lancer un paiement Mobile Money
+      description: |
+        Crée le paiement (`initiated`), appelle « request to pay » de l'opérateur avec l'uuid comme
+        référence, puis passe en `pending`. Le montant est recalculé et plafonné au solde côté serveur.
+        Le front interroge ensuite `GET /payments/{uuid}` toutes les 3 s (2 min maximum).
+        En-tête `Idempotency-Key` recommandé pour éviter un double envoi en cas de double clic.
+      operationId: initiateMomoPayment
+      x-roles: [guardian, secretary]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enrollment_id, amount, payer_phone]
+              properties:
+                enrollment_id: { type: integer }
+                amount: { $ref: "#/components/schemas/Amount" }
+                payer_phone: { $ref: "#/components/schemas/Phone" }
+                student_fee_id:
+                  type: integer
+                  description: Ligne visée en priorité ; sinon répartition automatique.
+      responses:
+        "202":
+          description: Demande envoyée à l'opérateur ; attendre la validation par code PIN
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "502":
+          description: L'opérateur n'a pas répondu ; le paiement passe en failed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /payments/cash:
+    post:
+      tags: [Paiements]
+      summary: Enregistrer un paiement en espèces au guichet
+      operationId: recordCashPayment
+      x-roles: [admin, accountant, secretary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enrollment_id, amount]
+              properties:
+                enrollment_id: { type: integer }
+                amount: { $ref: "#/components/schemas/Amount" }
+                student_fee_id: { type: integer }
+                note: { type: string, maxLength: 255 }
+      responses:
+        "201":
+          description: Paiement réussi, réparti et reçu généré
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /payments/{uuid}:
+    parameters: [{ $ref: "#/components/parameters/Uuid" }]
+    get:
+      tags: [Paiements]
+      summary: Statut d'un paiement (utilisé pour le polling)
+      operationId: getPayment
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "200":
+          description: Paiement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /payments/{uuid}/receipt:
+    parameters: [{ $ref: "#/components/parameters/Uuid" }]
+    get:
+      tags: [Paiements]
+      summary: Télécharger le reçu PDF d'un paiement réussi
+      operationId: downloadReceipt
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "200":
+          description: Reçu
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "409":
+          description: Pas de reçu tant que le paiement n'est pas succeeded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  # ─────────────────────────── Webhook MoMo ───────────────────────────
+  /webhooks/momo:
+    post:
+      tags: [Webhook MoMo]
+      summary: Notification de l'opérateur Mobile Money
+      description: |
+        Route publique (pas de jeton), protégée par la signature `X-Momo-Signature`
+        (HMAC SHA-256 du corps avec le secret partagé) ou le mécanisme fourni par l'opérateur.
+        Traitement : vérifier la signature, retrouver le paiement par `external_id` (= uuid),
+        revérifier le statut auprès de l'API de l'opérateur, puis répartir dans une transaction.
+        Idempotent : un paiement déjà final est ignoré et la route répond quand même 200.
+      operationId: momoWebhook
+      security: []
+      x-roles: [operator]
+      parameters:
+        - { name: X-Momo-Signature, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MomoCallback" }
+      responses:
+        "200": { description: Reçu (traité ou déjà traité) }
+        "401": { description: Signature invalide }
+
+  # ────────────────────────── Remboursements ──────────────────────────
+  /refunds:
+    get:
+      tags: [Remboursements]
+      summary: Lister les remboursements
+      operationId: listRefunds
+      x-roles: [admin, accountant, guardian]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/RefundStatus" } }
+      responses:
+        "200":
+          description: Liste paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Refund" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+    post:
+      tags: [Remboursements]
+      summary: Demander un remboursement
+      description: Montant plafonné au montant payé moins les remboursements déjà traités.
+      operationId: requestRefund
+      x-roles: [admin, accountant]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_uuid, amount, reason]
+              properties:
+                payment_uuid: { type: string, format: uuid }
+                amount: { $ref: "#/components/schemas/Amount" }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "201":
+          description: Demande créée (requested)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refund" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /refunds/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Remboursements]
+      summary: Approuver une demande
+      description: Refusé (403) si l'approbateur est l'auteur de la demande.
+      operationId: approveRefund
+      x-roles: [admin]
+      responses:
+        "200":
+          description: Approuvée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refund" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /refunds/{id}/reject:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Remboursements]
+      summary: Refuser une demande
+      operationId: rejectRefund
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Refusée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refund" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /refunds/{id}/process:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Remboursements]
+      summary: Marquer un remboursement approuvé comme traité
+      description: Pour le MVP, transfert manuel ; la référence de transfert est obligatoire. Recalcule les soldes.
+      operationId: processRefund
+      x-roles: [admin, accountant]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider_ref]
+              properties:
+                provider_ref: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: Traité
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refund" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ─────────────────────────── Notifications ───────────────────────────
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Notifications in-app de l'utilisateur connecté (cloche)
+      operationId: listMyNotifications
+      x-roles: [admin, accountant, secretary, guardian]
+      parameters:
+        - { name: unread, in: query, schema: { type: boolean } }
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/AppNotification" } }
+                  unread_count: { type: integer }
+  /notifications/{id}/read:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [Notifications]
+      summary: Marquer une notification comme lue
+      operationId: markNotificationRead
+      x-roles: [admin, accountant, secretary, guardian]
+      responses:
+        "204": { description: Marquée comme lue }
+  /notifications/reminders/run:
+    post:
+      tags: [Notifications]
+      summary: Lancer manuellement les rappels d'échéance (normalement planifiés à J-7 et J-2)
+      operationId: runReminders
+      x-roles: [admin]
+      responses:
+        "202": { description: Rappels mis en file d'attente }
+  /notification-templates:
+    get:
+      tags: [Notifications]
+      summary: Lister les modèles de messages
+      operationId: listNotificationTemplates
+      x-roles: [admin]
+      responses:
+        "200":
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/NotificationTemplate" } }
+  /notification-templates/{key}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string, example: payment_succeeded } }
+    patch:
+      tags: [Notifications]
+      summary: Modifier un modèle de message
+      description: "Variables disponibles : {eleve}, {montant}, {echeance}, {classe}, {solde}."
+      operationId: updateNotificationTemplate
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject: { type: string, maxLength: 150 }
+                body: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Modifié
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationTemplate" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /notification-logs:
+    get:
+      tags: [Notifications]
+      summary: Historique des envois (preuve de relance)
+      operationId: listNotificationLogs
+      x-roles: [admin, accountant]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - { name: guardian_id, in: query, schema: { type: integer } }
+        - { name: channel, in: query, schema: { $ref: "#/components/schemas/Channel" } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Liste paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/NotificationLog" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+
+  # ─────────────────────────── Statistiques ───────────────────────────
+  /stats/overview:
+    get:
+      tags: [Statistiques]
+      summary: Indicateurs clés
+      operationId: statsOverview
+      x-roles: [admin, accountant]
+      parameters:
+        - $ref: "#/components/parameters/AcademicYearFilter"
+        - { name: class_id, in: query, schema: { type: integer } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Indicateurs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatsOverview" }
+  /stats/collection-by-class:
+    get:
+      tags: [Statistiques]
+      summary: Taux de recouvrement par classe
+      operationId: statsCollectionByClass
+      x-roles: [admin, accountant]
+      parameters:
+        - $ref: "#/components/parameters/AcademicYearFilter"
+      responses:
+        "200":
+          description: Une ligne par classe
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        class_id: { type: integer }
+                        class_name: { type: string }
+                        amount_due: { $ref: "#/components/schemas/Amount" }
+                        amount_paid: { $ref: "#/components/schemas/Amount" }
+                        collection_rate: { type: number, description: "0 à 1" }
+  /stats/payments-timeline:
+    get:
+      tags: [Statistiques]
+      summary: Recettes par période
+      operationId: statsPaymentsTimeline
+      x-roles: [admin, accountant]
+      parameters:
+        - $ref: "#/components/parameters/AcademicYearFilter"
+        - { name: granularity, in: query, schema: { type: string, enum: [day, week, month], default: week } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Série temporelle
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        period: { type: string, example: "2026-11-23" }
+                        amount: { $ref: "#/components/schemas/Amount" }
+                        count: { type: integer }
+                        by_method:
+                          type: object
+                          additionalProperties: { $ref: "#/components/schemas/Amount" }
+  /stats/overdue:
+    get:
+      tags: [Statistiques]
+      summary: Impayés (élèves avec au moins une ligne en retard)
+      operationId: statsOverdue
+      x-roles: [admin, accountant]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - $ref: "#/components/parameters/AcademicYearFilter"
+        - { name: class_id, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: Liste paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_overdue: { $ref: "#/components/schemas/Amount" }
+                  students_count: { type: integer }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        enrollment_id: { type: integer }
+                        student_name: { type: string }
+                        class_name: { type: string }
+                        amount_overdue: { $ref: "#/components/schemas/Amount" }
+                        oldest_due_date: { type: string, format: date }
+                        days_late: { type: integer }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+  /stats/export:
+    get:
+      tags: [Statistiques]
+      summary: Exporter paiements ou impayés en Excel
+      operationId: statsExport
+      x-roles: [admin, accountant]
+      parameters:
+        - { name: report, in: query, required: true, schema: { type: string, enum: [payments, overdue, collection_by_class] } }
+        - { name: format, in: query, schema: { type: string, enum: [xlsx], default: xlsx } }
+        - $ref: "#/components/parameters/AcademicYearFilter"
+        - { name: class_id, in: query, schema: { type: integer } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Fichier Excel
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Jeton Laravel Sanctum obtenu par POST /auth/login.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Uuid:
+      name: uuid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PerPage:
+      name: per_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Search:
+      name: q
+      in: query
+      description: Recherche par nom, prénom ou matricule.
+      schema: { type: string }
+    From:
+      name: from
+      in: query
+      schema: { type: string, format: date }
+    To:
+      name: to
+      in: query
+      schema: { type: string, format: date }
+    AcademicYearFilter:
+      name: academic_year_id
+      in: query
+      description: Par défaut, l'année en cours.
+      schema: { type: integer }
+
+  responses:
+    Unauthorized:
+      description: Non connecté ou jeton invalide
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: Rôle insuffisant ou ressource d'un autre parent
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Action impossible dans l'état actuel de la ressource
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationError:
+      description: Données invalides
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ValidationError" }
+
+  schemas:
+    # ── Types de base ──
+    Amount:
+      type: integer
+      minimum: 0
+      description: Montant en FCFA (XOF), entier.
+      example: 75000
+    Phone:
+      type: string
+      pattern: "^\\+?[0-9]{8,15}$"
+      example: "+22997000000"
+    Role:
+      type: string
+      enum: [admin, accountant, secretary, guardian]
+    EnrollmentStatus:
+      type: string
+      enum: [pending, confirmed, cancelled]
+    StudentFeeStatus:
+      type: string
+      enum: [pending, partial, paid, overdue, waived]
+    PaymentStatus:
+      type: string
+      enum: [initiated, pending, succeeded, failed, cancelled, refunded]
+    PaymentMethod:
+      type: string
+      enum: [momo, cash, bank]
+    RefundStatus:
+      type: string
+      enum: [requested, approved, rejected, processed]
+    FeeKind:
+      type: string
+      enum: [registration, tuition, general]
+    Channel:
+      type: string
+      enum: [sms, email, in_app]
+    PageMeta:
+      type: object
+      properties:
+        current_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        last_page: { type: integer }
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string, example: "Les données sont invalides." }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+          example:
+            amount: ["Le montant dépasse le solde restant (45000)."]
+
+    # ── Utilisateurs ──
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { $ref: "#/components/schemas/Phone" }
+        role: { $ref: "#/components/schemas/Role" }
+        guardian_id: { type: [integer, "null"], description: Renseigné si role = guardian }
+
+    # ── Référentiels ──
+    AcademicYearInput:
+      type: object
+      required: [label, start_date, end_date]
+      properties:
+        label: { type: string, example: "2026-2027" }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        is_current: { type: boolean, default: false }
+    AcademicYear:
+      allOf:
+        - $ref: "#/components/schemas/AcademicYearInput"
+        - type: object
+          properties:
+            id: { type: integer }
+    SchoolClassInput:
+      type: object
+      required: [name, level, academic_year_id]
+      properties:
+        name: { type: string, example: "6e A" }
+        level: { type: string, example: "6e" }
+        capacity: { type: integer, minimum: 1 }
+        academic_year_id: { type: integer }
+    SchoolClass:
+      allOf:
+        - $ref: "#/components/schemas/SchoolClassInput"
+        - type: object
+          properties:
+            id: { type: integer }
+            enrolled_count: { type: integer }
+    FeeTypeInput:
+      type: object
+      required: [code, label, kind, is_mandatory]
+      properties:
+        code: { type: string, example: "CANTINE" }
+        label: { type: string, example: "Cantine" }
+        kind: { $ref: "#/components/schemas/FeeKind" }
+        is_mandatory: { type: boolean }
+    FeeType:
+      allOf:
+        - $ref: "#/components/schemas/FeeTypeInput"
+        - type: object
+          properties:
+            id: { type: integer }
+    FeeScheduleInput:
+      type: object
+      required: [fee_type_id, level, academic_year_id, amount]
+      properties:
+        fee_type_id: { type: integer }
+        level: { type: string }
+        academic_year_id: { type: integer }
+        amount: { $ref: "#/components/schemas/Amount" }
+    FeeSchedule:
+      allOf:
+        - $ref: "#/components/schemas/FeeScheduleInput"
+        - type: object
+          properties:
+            id: { type: integer }
+            fee_type: { $ref: "#/components/schemas/FeeType" }
+    InstallmentPlanInput:
+      type: object
+      required: [academic_year_id, level, installments]
+      properties:
+        academic_year_id: { type: integer }
+        level: { type: string }
+        installments:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [rank, percentage, due_date]
+            properties:
+              rank: { type: integer, minimum: 1 }
+              percentage: { type: number, exclusiveMinimum: 0, maximum: 100 }
+              due_date: { type: string, format: date }
+          example:
+            - { rank: 1, percentage: 50, due_date: "2026-10-15" }
+            - { rank: 2, percentage: 30, due_date: "2027-01-15" }
+            - { rank: 3, percentage: 20, due_date: "2027-04-15" }
+    InstallmentPlan:
+      type: object
+      properties:
+        id: { type: integer }
+        academic_year_id: { type: integer }
+        level: { type: string }
+        rank: { type: integer }
+        percentage: { type: number }
+        due_date: { type: string, format: date }
+
+    # ── Élèves et parents ──
+    StudentInput:
+      type: object
+      required: [first_name, last_name, birth_date, gender]
+      properties:
+        matricule: { type: string, description: Généré si absent ; unique. }
+        first_name: { type: string }
+        last_name: { type: string }
+        birth_date: { type: string, format: date }
+        gender: { type: string, enum: [F, M] }
+    Student:
+      allOf:
+        - $ref: "#/components/schemas/StudentInput"
+        - type: object
+          properties:
+            id: { type: integer }
+            status: { type: string, enum: [active, archived] }
+            current_class: { type: [string, "null"] }
+    StudentDetail:
+      allOf:
+        - $ref: "#/components/schemas/Student"
+        - type: object
+          properties:
+            guardians:
+              type: array
+              items:
+                allOf:
+                  - $ref: "#/components/schemas/Guardian"
+                  - type: object
+                    properties:
+                      relationship: { type: string }
+                      is_payer: { type: boolean }
+            enrollments:
+              type: array
+              items: { $ref: "#/components/schemas/Enrollment" }
+    GuardianInput:
+      type: object
+      required: [full_name, phone_momo]
+      properties:
+        full_name: { type: string }
+        phone_momo: { $ref: "#/components/schemas/Phone" }
+        email: { type: [string, "null"], format: email }
+        email_notifications: { type: boolean, default: true }
+    Guardian:
+      allOf:
+        - $ref: "#/components/schemas/GuardianInput"
+        - type: object
+          properties:
+            id: { type: integer }
+            user_id: { type: integer }
+
+    # ── Inscriptions et frais ──
+    EnrollmentInput:
+      type: object
+      required: [student_id, academic_year_id, class_id]
+      properties:
+        student_id: { type: integer }
+        academic_year_id: { type: integer }
+        class_id: { type: integer }
+        optional_fee_type_ids:
+          type: array
+          description: Frais généraux facultatifs choisis (cantine, transport…), US-16.
+          items: { type: integer }
+        discount_amount: { $ref: "#/components/schemas/Amount" }
+    Enrollment:
+      type: object
+      properties:
+        id: { type: integer }
+        student: { $ref: "#/components/schemas/Student" }
+        academic_year_id: { type: integer }
+        class: { $ref: "#/components/schemas/SchoolClass" }
+        status: { $ref: "#/components/schemas/EnrollmentStatus" }
+        discount_amount: { $ref: "#/components/schemas/Amount" }
+        enrolled_at: { type: string, format: date-time }
+        balance: { $ref: "#/components/schemas/Amount" }
+    StudentFee:
+      type: object
+      properties:
+        id: { type: integer }
+        enrollment_id: { type: integer }
+        fee_type: { $ref: "#/components/schemas/FeeType" }
+        label: { type: string, example: "Scolarité – tranche 2" }
+        installment_rank: { type: [integer, "null"] }
+        amount_due: { $ref: "#/components/schemas/Amount" }
+        amount_paid: { $ref: "#/components/schemas/Amount" }
+        remaining: { $ref: "#/components/schemas/Amount" }
+        due_date: { type: [string, "null"], format: date }
+        status: { $ref: "#/components/schemas/StudentFeeStatus" }
+    Statement:
+      type: object
+      properties:
+        enrollment: { $ref: "#/components/schemas/Enrollment" }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/StudentFee" }
+        totals:
+          type: object
+          properties:
+            due: { $ref: "#/components/schemas/Amount" }
+            paid: { $ref: "#/components/schemas/Amount" }
+            remaining: { $ref: "#/components/schemas/Amount" }
+            overdue: { $ref: "#/components/schemas/Amount" }
+
+    # ── Paiements ──
+    Payment:
+      type: object
+      properties:
+        id: { type: integer }
+        uuid: { type: string, format: uuid }
+        enrollment_id: { type: integer }
+        student_name: { type: string }
+        method: { $ref: "#/components/schemas/PaymentMethod" }
+        amount: { $ref: "#/components/schemas/Amount" }
+        status: { $ref: "#/components/schemas/PaymentStatus" }
+        payer_phone: { type: [string, "null"] }
+        provider_ref: { type: [string, "null"], description: Référence de transaction de l'opérateur }
+        receipt_number: { type: [string, "null"], example: "2026-000154" }
+        paid_at: { type: [string, "null"], format: date-time }
+        failure_reason: { type: [string, "null"] }
+        allocations:
+          type: array
+          items:
+            type: object
+            properties:
+              student_fee_id: { type: integer }
+              label: { type: string }
+              amount: { $ref: "#/components/schemas/Amount" }
+        created_at: { type: string, format: date-time }
+    MomoCallback:
+      type: object
+      description: Forme indicative, à ajuster selon la documentation de l'opérateur retenu.
+      required: [external_id, status]
+      properties:
+        external_id: { type: string, format: uuid, description: uuid du paiement }
+        financial_transaction_id: { type: string }
+        status: { type: string, enum: [SUCCESSFUL, FAILED, PENDING] }
+        amount: { type: string }
+        currency: { type: string, example: XOF }
+        reason: { type: [string, "null"] }
+
+    # ── Remboursements ──
+    Refund:
+      type: object
+      properties:
+        id: { type: integer }
+        payment_uuid: { type: string, format: uuid }
+        amount: { $ref: "#/components/schemas/Amount" }
+        reason: { type: string }
+        status: { $ref: "#/components/schemas/RefundStatus" }
+        requested_by: { type: string }
+        approved_by: { type: [string, "null"] }
+        rejection_reason: { type: [string, "null"] }
+        provider_ref: { type: [string, "null"] }
+        processed_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+
+    # ── Notifications ──
+    AppNotification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        link: { type: [string, "null"], example: "/payments/2f1c…" }
+        read_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    NotificationTemplate:
+      type: object
+      properties:
+        key: { type: string, example: payment_succeeded }
+        channel: { $ref: "#/components/schemas/Channel" }
+        subject: { type: [string, "null"] }
+        body: { type: string }
+    NotificationLog:
+      type: object
+      properties:
+        id: { type: integer }
+        guardian_name: { type: string }
+        template_key: { type: string }
+        channel: { $ref: "#/components/schemas/Channel" }
+        status: { type: string, enum: [queued, sent, failed] }
+        sent_at: { type: [string, "null"], format: date-time }
+        error: { type: [string, "null"] }
+
+    # ── Statistiques ──
+    StatsOverview:
+      type: object
+      properties:
+        amount_due: { $ref: "#/components/schemas/Amount" }
+        amount_paid: { $ref: "#/components/schemas/Amount" }
+        collection_rate: { type: number, description: "0 à 1" }
+        amount_overdue: { $ref: "#/components/schemas/Amount" }
+        students_overdue: { type: integer }
+        enrolled_students: { type: integer }
+        refunds_processed: { $ref: "#/components/schemas/Amount" }
+        by_method:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/Amount" }
+        by_fee_kind:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/Amount" }
