@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\NotificationLogController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -32,6 +33,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- US-25 / US-26 Espèces et remboursements (Amos, Elziana) ----------
 
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
+
+    Route::get('/notifications', [NotificationLogController::class, 'index'])
+        ->name('notifications.index');
 
     // --- US-34 / US-35 / US-36 Statistiques et exports (Stane, Amos, Elziana)
 });
