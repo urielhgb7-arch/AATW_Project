@@ -15,7 +15,9 @@ class PaymentAllocationFactory extends Factory
     {
         return [
             'payment_id' => Payment::factory(),
-            'student_fee_id' => StudentFee::factory(),
+            'student_fee_id' => fn (array $attributes) => StudentFee::factory()->create([
+                'enrollment_id' => Payment::findOrFail($attributes['payment_id'])->enrollment_id,
+            ])->id,
             'amount' => fake()->numberBetween(1000, 20000),
         ];
     }

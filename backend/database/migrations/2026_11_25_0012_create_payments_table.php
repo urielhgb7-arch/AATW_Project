@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -13,7 +14,7 @@ return new class extends Migration
             $table->uuid('uuid')->unique();
             $table->foreignId('enrollment_id')->constrained()->restrictOnDelete();
             $table->string('method');
-            $table->integer('amount')->check('amount >= 0', 'payments_amount_non_negative');
+            $table->integer('amount');
             $table->string('status')->default('initiated');
             $table->string('payer_phone')->nullable();
             $table->string('provider_ref')->nullable()->unique();
@@ -23,6 +24,8 @@ return new class extends Migration
 
             $table->index(['status', 'paid_at']);
         });
+
+        DB::statement('ALTER TABLE payments ADD CONSTRAINT payments_amount_non_negative CHECK (amount >= 0)');
     }
 
     public function down(): void

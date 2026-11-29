@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -17,11 +18,9 @@ return new class extends Migration
 
             $table->primary(['guardian_id', 'student_id']);
             $table->index(['student_id', 'is_payer']);
-            $table->unique(['student_id'], 'guardian_student_one_payer_unique')
-                ->where('is_payer', true);
-
-            // PostgreSQL gère l'index partiel : un seul payeur par élève est garanti en base.
         });
+
+        DB::statement('CREATE UNIQUE INDEX guardian_student_one_payer_unique ON guardian_student (student_id) WHERE is_payer = TRUE');
     }
 
     public function down(): void

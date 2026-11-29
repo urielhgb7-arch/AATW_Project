@@ -17,7 +17,9 @@ class EnrollmentFactory extends Factory
         return [
             'student_id' => Student::factory(),
             'academic_year_id' => AcademicYear::factory(),
-            'class_id' => SchoolClass::factory(),
+            'class_id' => fn (array $attributes) => SchoolClass::factory()->create([
+                'academic_year_id' => $attributes['academic_year_id'],
+            ])->id,
             'status' => 'pending',
             'discount_amount' => 0,
             'enrolled_at' => now(),

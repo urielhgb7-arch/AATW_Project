@@ -12,6 +12,10 @@ class GuardianStudent extends Pivot
 
     protected $table = 'guardian_student';
 
+    protected $foreignKey = 'guardian_id';
+
+    protected $relatedKey = 'student_id';
+
     public $timestamps = true;
 
     protected $guarded = [];

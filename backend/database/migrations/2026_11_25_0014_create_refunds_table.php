@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -11,7 +12,7 @@ return new class extends Migration
         Schema::create('refunds', function (Blueprint $table) {
             $table->id();
             $table->foreignId('payment_id')->constrained()->restrictOnDelete();
-            $table->integer('amount')->check('amount > 0', 'refunds_amount_positive');
+            $table->integer('amount');
             $table->text('reason')->nullable();
             $table->string('status')->default('requested');
             $table->foreignId('requested_by')->nullable()->constrained('users')->nullOnDelete();
@@ -22,6 +23,8 @@ return new class extends Migration
 
             $table->index('status');
         });
+
+        DB::statement('ALTER TABLE refunds ADD CONSTRAINT refunds_amount_positive CHECK (amount > 0)');
     }
 
     public function down(): void

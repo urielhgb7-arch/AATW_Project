@@ -22,17 +22,18 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SchemaTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * @dataProvider modelProvider
-     */
+    #[DataProvider('modelProvider')]
     public function test_each_model_has_a_working_factory(string $modelClass): void
     {
         $model = $modelClass::factory()->create();
@@ -64,6 +65,11 @@ class SchemaTest extends TestCase
         ];
     }
 
+    public function test_user_can_be_used_by_laravel_authentication(): void
+    {
+        $this->assertInstanceOf(AuthenticatableContract::class, User::factory()->make());
+    }
+
     public function test_student_guardian_relation_uses_the_pivot(): void
     {
         $student = Student::factory()
@@ -74,6 +80,35 @@ class SchemaTest extends TestCase
         $this->assertContainsOnlyInstancesOf(Guardian::class, $student->guardians);
     }
 
+    public function test_guardian_student_pivot_can_be_updated_and_deleted(): void
+    {
+        $link = GuardianStudent::factory()->create(['relationship' => 'father']);
+        $keys = [
+            'guardian_id' => $link->guardian_id,
+            'student_id' => $link->student_id,
+        ];
+
+        $link->update(['relationship' => 'mother']);
+        $this->assertDatabaseHas('guardian_student', $keys + ['relationship' => 'mother']);
+
+        $link->delete();
+        $this->assertDatabaseMissing('guardian_student', $keys);
+    }
+
+    public function test_student_can_have_multiple_guardians_and_one_payer(): void
+    {
+        $student = Student::factory()->create();
+
+        GuardianStudent::factory()->count(2)->create(['student_id' => $student->id]);
+        GuardianStudent::factory()->payer()->create(['student_id' => $student->id]);
+
+        $this->assertCount(3, $student->guardians);
+        $this->assertSame(1, GuardianStudent::query()
+            ->where('student_id', $student->id)
+            ->where('is_payer', true)
+            ->count());
+    }
+
     public function test_only_one_payer_per_student_is_allowed(): void
     {
         $student = Student::factory()->create();
@@ -82,7 +117,8 @@ class SchemaTest extends TestCase
             'student_id' => $student->id,
         ]);
 
-        $this->expectException(QueryException::class);
+        $this->expectException(UniqueConstraintViolationException::class);
+        $this->expectExceptionMessage('guardian_student_one_payer_unique');
 
         GuardianStudent::factory()->payer()->create([
             'student_id' => $student->id,
@@ -100,12 +136,32 @@ class SchemaTest extends TestCase
         $this->assertCount(1, $enrollment->payments);
     }
 
+    public function test_enrollment_factory_uses_a_class_in_the_same_academic_year(): void
+    {
+        $enrollment = Enrollment::factory()->create();
+        $year = AcademicYear::factory()->create();
+        $enrollmentWithYear = Enrollment::factory()->for($year, 'academicYear')->create();
+
+        $this->assertSame($enrollment->academic_year_id, $enrollment->schoolClass->academic_year_id);
+        $this->assertSame($year->id, $enrollmentWithYear->schoolClass->academic_year_id);
+    }
+
     public function test_payment_allocation_links_a_payment_to_a_fee(): void
     {
         $allocation = PaymentAllocation::factory()->create();
 
         $this->assertInstanceOf(Payment::class, $allocation->payment);
         $this->assertInstanceOf(StudentFee::class, $allocation->studentFee);
+    }
+
+    public function test_allocation_factory_uses_a_fee_from_the_payment_enrollment(): void
+    {
+        $allocation = PaymentAllocation::factory()->create();
+        $payment = Payment::factory()->create();
+        $allocationWithPayment = PaymentAllocation::factory()->for($payment, 'payment')->create();
+
+        $this->assertSame($allocation->payment->enrollment_id, $allocation->studentFee->enrollment_id);
+        $this->assertSame($payment->enrollment_id, $allocationWithPayment->studentFee->enrollment_id);
     }
 
     public function test_statuses_are_cast_to_enums(): void
@@ -117,6 +173,55 @@ class SchemaTest extends TestCase
         $this->assertInstanceOf(StudentFeeStatus::class, $fee->status);
         $this->assertInstanceOf(PaymentStatus::class, $payment->status);
         $this->assertInstanceOf(RefundStatus::class, $refund->status);
+    }
+
+    #[DataProvider('invalidValuesProvider')]
+    public function test_database_rejects_invalid_values(string $modelClass, array $attributes, string $constraint): void
+    {
+        try {
+            $modelClass::factory()->create($attributes);
+            $this->fail("The {$constraint} constraint did not reject the invalid value.");
+        } catch (QueryException $exception) {
+            $this->assertSame('23514', $exception->errorInfo[0] ?? null);
+            $this->assertStringContainsString($constraint, $exception->getMessage());
+        }
+    }
+
+    public static function invalidValuesProvider(): array
+    {
+        return [
+            'class capacity' => [SchoolClass::class, ['capacity' => 0], 'classes_capacity_positive'],
+            'fee schedule amount' => [FeeSchedule::class, ['amount' => -1], 'fee_schedules_amount_non_negative'],
+            'installment rank' => [InstallmentPlan::class, ['rank' => 0], 'installment_plans_rank_positive'],
+            'installment percentage too low' => [InstallmentPlan::class, ['percentage' => 0], 'installment_plans_percentage_range'],
+            'installment percentage too high' => [InstallmentPlan::class, ['percentage' => 101], 'installment_plans_percentage_range'],
+            'enrollment discount' => [Enrollment::class, ['discount_amount' => -1], 'enrollments_discount_non_negative'],
+            'student fee rank' => [StudentFee::class, ['installment_rank' => 0], 'student_fees_rank_positive'],
+            'student fee amount due' => [StudentFee::class, ['amount_due' => -1], 'student_fees_due_non_negative'],
+            'student fee amount paid' => [StudentFee::class, ['amount_paid' => -1], 'student_fees_paid_non_negative'],
+            'payment amount' => [Payment::class, ['amount' => -1], 'payments_amount_non_negative'],
+            'allocation amount' => [PaymentAllocation::class, ['amount' => 0], 'payment_allocations_amount_positive'],
+            'refund amount' => [Refund::class, ['amount' => 0], 'refunds_amount_positive'],
+        ];
+    }
+
+    public function test_nullable_and_zero_values_are_allowed_where_expected(): void
+    {
+        $class = SchoolClass::factory()->create(['capacity' => null]);
+        $schedule = FeeSchedule::factory()->create(['amount' => 0]);
+        $fee = StudentFee::factory()->create([
+            'installment_rank' => null,
+            'amount_due' => 0,
+            'amount_paid' => 0,
+        ]);
+        $payment = Payment::factory()->create(['amount' => 0]);
+
+        $this->assertNull($class->refresh()->capacity);
+        $this->assertSame(0, $schedule->refresh()->amount);
+        $this->assertNull($fee->refresh()->installment_rank);
+        $this->assertSame(0, $fee->amount_due);
+        $this->assertSame(0, $fee->amount_paid);
+        $this->assertSame(0, $payment->refresh()->amount);
     }
 
     public function test_audit_log_subject_is_polymorphic(): void
