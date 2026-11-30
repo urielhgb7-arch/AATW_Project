@@ -1,0 +1,6 @@
+.env
+node_modules/
+vendor/
+frontend/dist/
+backend/storage/*.key
+.DS_Store
