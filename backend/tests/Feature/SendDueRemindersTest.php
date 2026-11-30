@@ -1,0 +1,184 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\StudentFeeStatus;
+use App\Jobs\SendDueReminders;
+use App\Models\Enrollment;
+use App\Models\Guardian;
+use App\Models\GuardianStudent;
+use App\Models\NotificationLog;
+use App\Models\Student;
+use App\Models\StudentFee;
+use App\Models\User;
+use App\Services\Notifications\DueReminderService;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
+use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class SendDueRemindersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_sends_j7_and_j2_reminders_without_duplicates_within_sending_window(): void
+    {
+        $now = CarbonImmutable::create(2026, 12, 1, 10, 0, 0, config('app.timezone'));
+
+        [$guardianJ7, $feeJ7] = $this->createFeeForDueDate($now->addDays(7)->toDateString(), 50000, 10000);
+        [$guardianJ2, $feeJ2] = $this->createFeeForDueDate($now->addDays(2)->toDateString(), 30000, 0);
+        // Ligne déjà soldée à J-7 -> ne doit pas recevoir de rappel
+        $this->createFeeForDueDate($now->addDays(7)->toDateString(), 20000, 20000, StudentFeeStatus::Paid);
+        // Ligne à J-5 -> hors fenêtre J-7 / J-2
+        $this->createFeeForDueDate($now->addDays(5)->toDateString(), 20000, 0);
+
+        $service = app(DueReminderService::class);
+
+        $firstRun = $service->sendDueReminders($now);
+        $secondRun = $service->sendDueReminders($now->addHours(2));
+
+        $this->assertSame(2, $firstRun);
+        $this->assertSame(0, $secondRun);
+
+        $this->assertDatabaseHas('notification_logs', [
+            'guardian_id' => $guardianJ7->id,
+            'student_fee_id' => $feeJ7->id,
+            'template_key' => DueReminderService::TEMPLATE_J7,
+            'channel' => 'sms',
+            'status' => 'sent',
+        ]);
+
+        $this->assertDatabaseHas('notification_logs', [
+            'guardian_id' => $guardianJ2->id,
+            'student_fee_id' => $feeJ2->id,
+            'template_key' => DueReminderService::TEMPLATE_J2,
+            'channel' => 'sms',
+            'status' => 'sent',
+        ]);
+
+        $this->assertSame(2, NotificationLog::count());
+    }
+
+    public function test_parent_with_two_children_due_same_day_receives_one_grouped_sms_covering_both(): void
+    {
+        Log::spy();
+
+        $now = CarbonImmutable::create(2026, 12, 1, 11, 0, 0, config('app.timezone'));
+        $dueDate = $now->addDays(7)->toDateString();
+
+        $guardian = Guardian::factory()->create();
+        $fee1 = $this->attachStudentFeeToGuardian($guardian, $dueDate, 40000, firstName: 'Koffi');
+        $fee2 = $this->attachStudentFeeToGuardian($guardian, $dueDate, 35000, firstName: 'Afi');
+
+        $service = app(DueReminderService::class);
+
+        $firstRun = $service->sendDueReminders($now);
+        $secondRun = $service->sendDueReminders($now->addHour());
+
+        // 1 seul appel SMS groupé par parent, et 2 lignes journalisées (1 par enfant/frais) sans doublon.
+        $this->assertSame(1, $firstRun);
+        $this->assertSame(0, $secondRun);
+
+        Log::shouldHaveReceived('info')
+            ->once()
+            ->withArgs(function (string $channel, array $context): bool {
+                return $channel === '[SMS Rappel Échéance]'
+                    && str_contains((string) ($context['message'] ?? ''), 'Koffi')
+                    && str_contains((string) ($context['message'] ?? ''), 'Afi')
+                    && str_contains((string) ($context['message'] ?? ''), '75 000');
+            });
+
+        $this->assertDatabaseHas('notification_logs', [
+            'guardian_id' => $guardian->id,
+            'student_fee_id' => $fee1->id,
+            'template_key' => DueReminderService::TEMPLATE_J7,
+            'status' => 'sent',
+        ]);
+        $this->assertDatabaseHas('notification_logs', [
+            'guardian_id' => $guardian->id,
+            'student_fee_id' => $fee2->id,
+            'template_key' => DueReminderService::TEMPLATE_J7,
+            'status' => 'sent',
+        ]);
+    }
+
+    public function test_does_not_send_reminders_outside_8h_20h_window(): void
+    {
+        $night = CarbonImmutable::create(2026, 12, 1, 22, 15, 0, config('app.timezone'));
+        $earlyMorning = CarbonImmutable::create(2026, 12, 1, 6, 30, 0, config('app.timezone'));
+
+        $this->createFeeForDueDate($night->addDays(2)->toDateString(), 40000, 0);
+
+        $service = app(DueReminderService::class);
+
+        $this->assertSame(0, $service->sendDueReminders($night));
+        $this->assertSame(0, $service->sendDueReminders($earlyMorning));
+        $this->assertSame(0, NotificationLog::count());
+    }
+
+    public function test_admin_can_trigger_reminders_endpoint_while_guardian_gets_403(): void
+    {
+        Queue::fake();
+
+        Role::firstOrCreate(['name' => 'guardian', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+
+        $guardianUser = User::factory()->create();
+        $guardianUser->assignRole('guardian');
+        Sanctum::actingAs($guardianUser);
+        $this->postJson('/api/v1/notifications/reminders/run')->assertStatus(403);
+
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/v1/notifications/reminders/run')->assertStatus(202);
+
+        Queue::assertPushed(SendDueReminders::class);
+    }
+
+    private function createFeeForDueDate(
+        string $dueDate,
+        int $amountDue,
+        int $amountPaid,
+        StudentFeeStatus $status = StudentFeeStatus::Pending,
+    ): array {
+        $guardian = Guardian::factory()->create();
+        $fee = $this->attachStudentFeeToGuardian($guardian, $dueDate, $amountDue, $amountPaid, $status);
+
+        return [$guardian, $fee];
+    }
+
+    private function attachStudentFeeToGuardian(
+        Guardian $guardian,
+        string $dueDate,
+        int $amountDue,
+        int $amountPaid = 0,
+        StudentFeeStatus $status = StudentFeeStatus::Pending,
+        ?string $firstName = null,
+    ): StudentFee {
+        $student = Student::factory()->create(
+            $firstName !== null ? ['first_name' => $firstName] : []
+        );
+
+        GuardianStudent::factory()->payer()->create([
+            'guardian_id' => $guardian->id,
+            'student_id' => $student->id,
+        ]);
+
+        $enrollment = Enrollment::factory()->create([
+            'student_id' => $student->id,
+            'status' => 'confirmed',
+        ]);
+
+        return StudentFee::factory()->create([
+            'enrollment_id' => $enrollment->id,
+            'amount_due' => $amountDue,
+            'amount_paid' => $amountPaid,
+            'due_date' => $dueDate,
+            'status' => $status,
+        ]);
+    }
+}
