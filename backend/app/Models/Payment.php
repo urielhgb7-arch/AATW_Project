@@ -15,7 +15,10 @@ class Payment extends Model
 
     protected $fillable = [
         'uuid',
+        'idempotency_key',
+        'request_hash',
         'enrollment_id',
+        'target_student_fee_id',
         'method',
         'amount',
         'status',
@@ -34,6 +37,16 @@ class Payment extends Model
     public function enrollment(): BelongsTo
     {
         return $this->belongsTo(Enrollment::class);
+    }
+
+    /**
+     * @brief Ligne de frais ciblée en priorité lors de la ventilation (US-17 / US-23).
+     *
+     * @return BelongsTo Relation vers `StudentFee`.
+     */
+    public function targetStudentFee(): BelongsTo
+    {
+        return $this->belongsTo(StudentFee::class, 'target_student_fee_id');
     }
 
     public function allocations(): HasMany
