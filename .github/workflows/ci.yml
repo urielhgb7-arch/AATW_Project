@@ -1,0 +1,81 @@
+# Intégration continue (US-10) : chaque PR et chaque push sur develop/main.
+# Une PR ne peut être fusionnée que si ce workflow est vert.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+jobs:
+  backend:
+    name: Backend (Pint + PHPUnit sur PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: scolarite_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: scolarite_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: secret
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pgsql, intl, mbstring, zip, bcmath
+          coverage: none
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Style (Pint)
+        run: vendor/bin/pint --test
+      - name: Migrations sur une base vide
+        run: php artisan migrate --force
+      - name: Tests
+        run: php artisan test
+
+  frontend:
+    name: Frontend (lint + tests + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      # Les étapes suivantes ne tournent qu'une fois le socle React (US-07) fusionné.
+      - id: spa
+        run: |
+          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "Pas encore de package.json, frontend ignoré."; fi
+      - if: steps.spa.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - if: steps.spa.outputs.present == 'true'
+        run: npm ci
+      - if: steps.spa.outputs.present == 'true'
+        run: npm run lint --if-present
+      - if: steps.spa.outputs.present == 'true'
+        run: npm test --if-present
+      - if: steps.spa.outputs.present == 'true'
+        run: npm run build

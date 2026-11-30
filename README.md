@@ -12,21 +12,16 @@ scolarite/
 ├── docs/                    # OpenAPI, UML, décisions
 ├── docker/                  # Dockerfiles PHP, Nginx
 ├── .github/workflows/       # CI : lint, tests, build
-├── docker-compose.yml       # app, mysql, redis, mailpit
+├── docker-compose.yml       # postgres, redis, mailpit
 └── README.md
 ```
 
-## Démarrage (jour 1)
+## Démarrage
 
-Les fichiers `.gitkeep` ne servent qu'à garder les dossiers vides dans Git.
+Installation, règles communes, branches, commits et PR : voir **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
-1. **Backend** : générer Laravel dans un dossier temporaire, puis copier son contenu dans `backend/`
-   sans écraser les dossiers déjà créés :
-   `composer create-project laravel/laravel tmp-backend` puis copier `tmp-backend/*` dans `backend/`.
-   Ajouter ensuite `composer require laravel/sanctum spatie/laravel-permission maatwebsite/excel barryvdh/laravel-dompdf`.
-2. **Frontend** : `npm create vite@latest tmp-frontend -- --template react-ts`, copier son contenu
-   dans `frontend/`, puis `npm install react-router-dom @tanstack/react-query axios react-hook-form zod msw`.
-3. Écrire `docs/openapi.yaml` (story US-01) avant le soir du jour 2.
+En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `backend/` :
+`composer install`, `cp .env.example .env`, `php artisan key:generate`, `php artisan migrate`, `php artisan test`.
 
 ## Équipes et dossiers
 
