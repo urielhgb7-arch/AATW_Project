@@ -20,7 +20,7 @@ class InstallmentPlan extends Model
 
     protected $casts = [
         'rank' => 'integer',
-        'percentage' => 'integer',
+        'percentage' => 'decimal:2',
         'due_date' => 'date',
     ];
 

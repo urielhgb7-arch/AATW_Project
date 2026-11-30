@@ -15,7 +15,7 @@ class NotificationLogFactory extends Factory
     {
         return [
             'guardian_id' => Guardian::factory(),
-            'template_key' => NotificationTemplate::factory()->create()->key,
+            'template_key' => fn () => NotificationTemplate::factory()->create()->key,
             'channel' => fake()->randomElement(['sms', 'email', 'in_app']),
             'status' => fake()->randomElement(['queued', 'sent', 'failed']),
             'sent_at' => now(),

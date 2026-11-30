@@ -16,7 +16,7 @@ class InstallmentPlanFactory extends Factory
             'academic_year_id' => AcademicYear::factory(),
             'level' => fake()->randomElement(['6e', '5e', '4e', '3e', '2de', '1re', 'Terminale']),
             'rank' => fake()->numberBetween(1, 3),
-            'percentage' => fake()->randomElement([50, 30, 20]),
+            'percentage' => fake()->randomElement(['50.00', '30.00', '20.00', '33.33', '33.34', '0.01']),
             'due_date' => fake()->dateTimeBetween('now', '+9 months')->format('Y-m-d'),
         ];
     }
