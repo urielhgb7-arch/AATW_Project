@@ -1,8 +1,12 @@
 .env
+.env.*
+!.env.example
 node_modules/
 vendor/
 frontend/dist/
 backend/storage/*.key
+backend/.phpunit.result.cache
+backend/.phpunit.cache/
 .DS_Store
-
+.idea/
 .vscode/
