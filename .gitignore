@@ -4,3 +4,5 @@ vendor/
 frontend/dist/
 backend/storage/*.key
 .DS_Store
+
+.vscode/
