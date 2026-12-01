@@ -1,0 +1,1251 @@
+<title>Les Flamboyants — Refonte</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: prototype bar on top; product rendered below (sidebar + header + content for staff, phone frame for parents).
+   Deliberately single light theme: the product is used in offices by day, and every color below is set explicitly. */
+:root{
+  color-scheme: light;
+  --canvas:#F5F5F7; --surface:#FFFFFF; --subtle:#EFEFF2; --hover:#F2F2F5;
+  --text:#1D1D1F; --text-2:#6E6E73; --text-3:#76767C;
+  --line:#E4E4E9; --line-strong:#D1D1D6;
+  --accent:#1F5BD8; --accent-hover:#1849B4; --accent-press:#143E9A; --accent-soft:#EEF4FF; --accent-ring:rgba(47,111,237,.28);
+  --ok:#177245; --ok-bg:#E9F6EE; --ok-dot:#2FA05A;
+  --warn:#9A5200; --warn-bg:#FFF4E5; --warn-dot:#F29D0B;
+  --danger:#B42318; --danger-bg:#FDEDEC; --danger-dot:#E5483B;
+  --info:#1849B4; --info-bg:#EEF4FF;
+  --mtn:#FFCB05; --moov:#0A62B4; --cash:#6E6E73;
+  --inverse:#1D1D1F; --on-inverse:#FFFFFF;
+  --chart-1:#1F5BD8; --chart-2:#A9C1F5; --chart-grid:#E4E4E9;
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-xl:20px;
+  --e1:0 1px 2px rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.03);
+  --e2:0 4px 16px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.04);
+  --e3:0 24px 48px rgba(0,0,0,.16),0 4px 12px rgba(0,0,0,.06);
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --bar-h:56px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{background:var(--canvas);color:var(--text)}
+body{font-family:var(--font);font-size:15px;line-height:22px;letter-spacing:-.006em;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+h1,h2,h3,h4{margin:0;text-wrap:balance;font-weight:600}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+.num,td.amt,.amt{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:12.5px;letter-spacing:0}
+.muted{color:var(--text-2)}
+.t-display{font-size:34px;line-height:40px;letter-spacing:-.024em;font-weight:600}
+.t-title1{font-size:28px;line-height:34px;letter-spacing:-.02em;font-weight:600}
+.t-title2{font-size:22px;line-height:28px;letter-spacing:-.016em;font-weight:600}
+.t-title3{font-size:17px;line-height:22px;letter-spacing:-.01em;font-weight:600}
+.t-headline{font-size:15px;line-height:20px;font-weight:600}
+.t-callout{font-size:14px;line-height:20px}
+.t-sub{font-size:13px;line-height:18px}
+.t-foot{font-size:12px;line-height:16px}
+.t-cap{font-size:11px;line-height:14px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-ring)!important;border-radius:var(--r-sm)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- Prototype bar (outside the product) ---------- */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--inverse)}
+.proto{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;height:var(--bar-h);display:flex;align-items:center;gap:16px;background:var(--inverse);color:var(--on-inverse);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.proto-brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;white-space:nowrap}
+.proto-brand small{font-weight:400;color:#A1A1A6;font-size:12px}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;letter-spacing:0}
+.proto-nav{display:flex;gap:2px;background:rgba(255,255,255,.08);padding:3px;border-radius:10px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.proto-nav::-webkit-scrollbar{display:none}
+.proto-nav a{color:#D1D1D6;text-decoration:none;font-size:13px;font-weight:500;padding:6px 12px;border-radius:7px;white-space:nowrap;transition:background .15s,color .15s}
+.proto-nav a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.proto-nav a[aria-current="page"]{background:#fff;color:var(--text)}
+.proto-role{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#A1A1A6;white-space:nowrap}
+.proto-role select{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:5px 28px 5px 10px;font-size:13px;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23D1D1D6' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.proto-role select option{color:#1D1D1F}
+@media (max-width:860px){.proto-brand small,.proto-role span{display:none}}
+@media (max-width:640px){.proto-brand b{display:none}}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--r-md);border:1px solid transparent;font-size:14px;font-weight:500;white-space:nowrap;
+  transition:background .15s var(--ease),border-color .15s,transform .1s,box-shadow .15s}
+.btn svg{flex:none}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-primary:active{background:var(--accent-press)}
+.btn-secondary{background:var(--surface);color:var(--text);border-color:var(--line-strong)}
+.btn-secondary:hover{background:var(--hover)}
+.btn-plain{background:transparent;color:var(--accent);padding:0 8px}
+.btn-plain:hover{background:var(--accent-soft)}
+.btn-danger{background:var(--surface);color:var(--danger);border-color:var(--line-strong)}
+.btn-danger:hover{background:var(--danger-bg);border-color:#F3C3BE}
+.btn[disabled],.btn.is-disabled{opacity:.4;pointer-events:none}
+.btn-sm{height:30px;padding:0 10px;font-size:13px;border-radius:8px}
+.btn-lg{height:48px;font-size:16px;font-weight:600;border-radius:12px;padding:0 20px}
+.btn-block{width:100%}
+.btn-icon{width:36px;padding:0;color:var(--text-2)}
+.btn-icon:hover{background:var(--hover);color:var(--text)}
+.is-hover.btn-primary{background:var(--accent-hover)} .is-press.btn-primary{background:var(--accent-press)}
+.is-hover.btn-secondary{background:var(--hover)} .is-focus{box-shadow:0 0 0 3px var(--accent-ring)}
+
+/* ---------- Fields ---------- */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.label{font-size:13px;line-height:18px;font-weight:500;color:var(--text)}
+.input,.select{height:40px;width:100%;border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-md);padding:0 12px;font-size:15px;transition:border-color .15s,box-shadow .15s;appearance:none}
+.input::placeholder{color:var(--text-3)}
+.input:hover,.select:hover{border-color:#B8B8BF}
+.input:focus,.select:focus,.is-focus.input{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.input.is-error{border-color:var(--danger)} .input.is-error:focus{box-shadow:0 0 0 3px rgba(229,72,59,.22)}
+.input[disabled]{background:var(--subtle);color:var(--text-2)}
+.select{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236E6E73' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.hint{font-size:12px;line-height:16px;color:var(--text-2)}
+.err{font-size:12px;line-height:16px;color:var(--danger);display:flex;gap:4px;align-items:center}
+.affix{display:flex;align-items:stretch;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.affix:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.affix span{display:grid;place-items:center;padding:0 12px;background:var(--canvas);color:var(--text-2);font-size:14px;border-right:1px solid var(--line)}
+.affix span:last-child{border-right:0;border-left:1px solid var(--line)}
+.affix input{border:0;outline:0;height:40px;flex:1;min-width:0;padding:0 12px;font-size:15px;background:transparent}
+.search{position:relative;min-width:0}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
+.search .input{padding-left:36px;height:36px;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+
+/* ---------- Segmented / tabs ---------- */
+.seg{display:inline-flex;background:var(--subtle);border-radius:9px;padding:2px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg button{border:0;background:transparent;height:30px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:500;color:var(--text-2);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background .15s,color .15s}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.04)}
+.seg .count{font-size:11px;color:var(--text-2);font-weight:500}
+
+/* ---------- Badges / chips ---------- */
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:var(--r-sm);font-size:12px;font-weight:500;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{background:var(--ok-bg);color:var(--ok)} .b-ok::before{background:var(--ok-dot)}
+.b-warn{background:var(--warn-bg);color:var(--warn)} .b-warn::before{background:var(--warn-dot)}
+.b-danger{background:var(--danger-bg);color:var(--danger)} .b-danger::before{background:var(--danger-dot)}
+.b-neutral{background:var(--subtle);color:var(--text-2)} .b-neutral::before{background:#A1A1A6}
+.b-info{background:var(--info-bg);color:var(--info)} .b-info::before{background:var(--accent)}
+.op{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.op i{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.op-mtn i{background:var(--mtn)} .op-moov i{background:var(--moov)} .op-cash i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--cash)}
+.count-pill{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--danger-dot);color:#fff;font-size:11px;font-weight:600;display:inline-grid;place-items:center}
+.count-pill.soft{background:var(--subtle);color:var(--text-2)}
+
+/* ---------- Cards / KPI / progress ---------- */
+.card{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e1),0 0 0 1px rgba(0,0,0,.04)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 0}
+.card-b{padding:16px 20px 20px}
+.kpi{padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.kpi .v{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-size:13px;font-weight:500;color:var(--text-2);letter-spacing:0;margin-left:4px}
+.bar{height:8px;border-radius:4px;background:var(--subtle);overflow:hidden;display:flex}
+.bar>i{display:block;height:100%}
+.mini{height:4px;border-radius:2px;background:var(--subtle);overflow:hidden;width:72px}
+.mini>i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px}
+.legend span{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2)}
+.legend i{width:10px;height:10px;border-radius:3px}
+
+/* ---------- Tables ---------- */
+.tbl-wrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.tbl th{text-align:left;font-size:12px;font-weight:500;color:var(--text-2);padding:10px 16px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface);position:sticky;top:0}
+.tbl td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr{transition:background .12s}
+.tbl tbody tr.click{cursor:pointer}
+.tbl tbody tr.click:hover{background:#FAFAFB}
+.tbl tbody tr.sel{background:var(--accent-soft)}
+.tbl .r{text-align:right}
+.tbl td.amt{font-weight:500}
+.cell-2{display:flex;flex-direction:column;line-height:18px}
+.cell-2 small{font-size:12px;color:var(--text-2);line-height:16px}
+.who{display:flex;align-items:center;gap:12px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--subtle);color:var(--text-2);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none;letter-spacing:0}
+.av.lg{width:48px;height:48px;font-size:16px}
+.chev{color:var(--text-3)}
+.tbl-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--text-2)}
+.chk{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line-strong);background:var(--surface);display:inline-grid;place-items:center;color:#fff;vertical-align:middle;padding:0}
+.chk[aria-checked="true"],.chk[aria-checked="mixed"]{background:var(--accent);border-color:var(--accent)}
+.toggle{width:44px;height:26px;border-radius:13px;background:var(--line-strong);border:0;position:relative;transition:background .2s;flex:none;padding:0}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s var(--ease)}
+.toggle[aria-checked="true"]{background:var(--ok-dot)}
+.toggle[aria-checked="true"]::after{transform:translateX(18px)}
+.toggle[disabled]{opacity:.5}
+
+/* ---------- Back-office shell ---------- */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - var(--bar-h))}
+.side{position:sticky;top:calc(var(--bar-h) + env(safe-area-inset-top,0px));height:calc(100vh - var(--bar-h) - env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:4px;padding:16px 12px;background:var(--canvas);border-right:1px solid var(--line);overflow-y:auto;padding-left:max(12px,env(safe-area-inset-left,0px))}
+.side-school{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.side-school .logo{width:32px;height:32px;border-radius:9px;background:var(--accent);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center;flex:none}
+.side-school b{font-size:14px;line-height:18px;display:block}
+.side-school small{font-size:12px;color:var(--text-2)}
+.side-sec{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);padding:16px 10px 6px}
+.nav{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:var(--text);text-decoration:none;font-size:14px;font-weight:500;transition:background .12s}
+.nav svg{color:var(--text-2);flex:none}
+.nav:hover{background:rgba(0,0,0,.04)}
+.nav[aria-current="page"]{background:var(--surface);box-shadow:var(--e1),0 0 0 1px rgba(0,0,0,.05)}
+.nav[aria-current="page"] svg{color:var(--accent)}
+.nav .count-pill{margin-left:auto}
+.side-user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px 4px;border-top:1px solid var(--line)}
+.side-user .cell-2{flex:1;min-width:0;font-size:13px}
+.top{position:sticky;top:calc(var(--bar-h) + env(safe-area-inset-top,0px));z-index:20;height:56px;display:flex;align-items:center;gap:12px;padding:0 32px;background:rgba(245,245,247,.86);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line);
+  padding-right:max(32px,env(safe-area-inset-right,0px))}
+.crumb{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.crumb b{color:var(--text);font-weight:500}
+.top .search{width:280px;margin-left:auto}
+.kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--text-2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;background:var(--surface)}
+.year{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500;white-space:nowrap}
+.bell{position:relative}
+.bell-n{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger-dot);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;box-shadow:0 0 0 2px var(--canvas)}
+.dot-u{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.mail{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);font-size:14px;line-height:20px}
+.mail-h{display:flex;flex-direction:column;gap:2px;padding:10px 14px;background:var(--canvas);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
+.mail-h b{font-weight:500;color:var(--text);margin-right:8px}
+.mail-b{padding:14px}
+.main{min-width:0}
+.menu-btn{display:none}
+.content{padding:32px 32px 64px;max-width:1240px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:24px;
+  padding-right:max(32px,env(safe-area-inset-right,0px))}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ph .t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ph .acts{display:flex;gap:8px;flex-wrap:wrap}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.toolbar .search{flex:1 1 220px;max-width:320px}
+.toolbar .select{height:36px;font-size:14px;width:auto;min-width:150px}
+.g-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g-main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--line);min-width:0}
+.li:first-child{border-top:0}
+.li .grow{flex:1;min-width:0}
+.li .grow b{font-weight:500;font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .grow small{font-size:12px;color:var(--text-2);display:block}
+.ico-tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none}
+.it-accent{background:var(--accent-soft);color:var(--accent)} .it-warn{background:var(--warn-bg);color:var(--warn)} .it-danger{background:var(--danger-bg);color:var(--danger)} .it-ok{background:var(--ok-bg);color:var(--ok)} .it-neutral{background:var(--subtle);color:var(--text-2)}
+.g-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:1100px){.g-main,.g-2{grid-template-columns:minmax(0,1fr)}}
+.li .amt{white-space:nowrap}
+@media (max-width:560px){.li .badge{display:none}}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:calc(var(--bar-h) + env(safe-area-inset-top,0px)) auto 0 0;width:272px;height:auto;z-index:40;transform:translateX(-105%);transition:transform .25s var(--ease);box-shadow:var(--e3);background:var(--canvas)}
+  .side.open{transform:none}
+  .menu-btn{display:inline-flex}
+  .top{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .top .search,.top .year{display:none}
+  .content{padding:24px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+  .g-kpi{grid-template-columns:1fr}
+}
+
+/* ---------- Overlays ---------- */
+.scrim{position:fixed;inset:0;background:rgba(29,29,31,.28);z-index:80;display:flex;justify-content:flex-end;animation:fade .2s var(--ease)}
+.scrim.mid{justify-content:center;align-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.drawer{width:min(480px,100%);height:100%;background:var(--surface);box-shadow:var(--e3);display:flex;flex-direction:column;animation:slide .28s var(--ease);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.modal{width:min(600px,100%);max-height:100%;background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--e3);display:flex;flex-direction:column;animation:pop .22s var(--ease);overflow:hidden}
+.modal.sm{width:min(440px,100%)}
+.ov-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 24px 16px;border-bottom:1px solid var(--line)}
+.ov-b{padding:20px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:20px;flex:1}
+.ov-f{display:flex;gap:8px;justify-content:flex-end;padding:16px 24px;border-top:1px solid var(--line);flex-wrap:wrap}
+.ov-f .sp{margin-right:auto}
+.sum3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--canvas);border-radius:var(--r-md)}
+.sum3>div{padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sum3>div+div{border-left:1px solid var(--line)}
+.sum3 b{font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.sum3 small{font-size:12px;color:var(--text-2)}
+.notice{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r-md);font-size:13px;line-height:18px}
+.notice svg{flex:none;margin-top:1px}
+.n-danger{background:var(--danger-bg);color:var(--danger)} .n-warn{background:var(--warn-bg);color:var(--warn)} .n-info{background:var(--info-bg);color:var(--info)} .n-ok{background:var(--ok-bg);color:var(--ok)}
+.notice b{font-weight:600}
+.notice .tx{color:var(--text)}
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-md)}
+.rows>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;font-size:14px;min-width:0}
+.rows>div+div{border-top:1px solid var(--line)}
+.rows .k{color:var(--text-2)}
+.rows .v{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.timeline{display:flex;flex-direction:column;gap:0;padding-left:4px}
+.tl{display:grid;grid-template-columns:16px 1fr;gap:12px;position:relative;padding-bottom:16px}
+.tl:last-child{padding-bottom:0}
+.tl::before{content:"";position:absolute;left:7px;top:16px;bottom:0;width:2px;background:var(--line)}
+.tl:last-child::before{display:none}
+.tl i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);margin-top:2px}
+.tl.ok i{border-color:var(--ok-dot);background:var(--ok-dot)} .tl.bad i{border-color:var(--danger-dot);background:var(--danger-dot)} .tl.now i{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.tl b{font-size:14px;font-weight:500;display:block} .tl small{font-size:12px;color:var(--text-2)}
+.steps{display:flex;gap:8px;align-items:center}
+.step{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);font-weight:500;white-space:nowrap}
+.step i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-strong);display:grid;place-items:center;font-style:normal;font-size:12px}
+.step.on{color:var(--text)} .step.on i{border-color:var(--accent);background:var(--accent);color:#fff}
+.step.done i{border-color:var(--accent);color:var(--accent)}
+.step-line{flex:1;height:1.5px;background:var(--line);min-width:16px}
+.choice{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);text-align:left;width:100%;transition:border-color .15s,background .15s}
+.choice:hover{border-color:#B8B8BF}
+.choice[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.choice .rd{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line-strong);flex:none;background:var(--surface)}
+.choice[aria-checked="true"] .rd{border:5px solid var(--accent)}
+.choice .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.choice .grow small{font-size:12px;color:var(--text-2)}
+.choice .amt{font-weight:600}
+.toast-zone{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;background:var(--inverse);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:var(--e2);animation:up .25s var(--ease);white-space:nowrap}
+.toast svg{color:#6FD08F}
+.bulk{position:sticky;bottom:16px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--inverse);color:#fff;padding:8px 8px 8px 16px;border-radius:14px;box-shadow:var(--e3);font-size:14px;width:max-content;max-width:100%;animation:up .2s var(--ease)}
+.bulk .btn-secondary{background:transparent;color:#fff;border-color:rgba(255,255,255,.24)}
+.bulk .btn-secondary:hover{background:rgba(255,255,255,.08)}
+.sms{background:var(--canvas);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:14px;line-height:20px;max-width:360px}
+@keyframes fade{from{opacity:0}} @keyframes slide{from{transform:translateX(24px);opacity:.4}} @keyframes pop{from{transform:scale(.97);opacity:0}} @keyframes up{from{transform:translateY(8px);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}} @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,91,216,.35)}100%{box-shadow:0 0 0 18px rgba(31,91,216,0)}}
+
+/* ---------- Settings ---------- */
+.settings{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+.snav{display:flex;flex-direction:column;gap:2px;position:sticky;top:132px}
+.snav button{border:0;background:transparent;text-align:left;height:34px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:500;color:var(--text)}
+.snav button:hover{background:rgba(0,0,0,.04)}
+.snav button[aria-current="true"]{background:var(--surface);box-shadow:var(--e1),0 0 0 1px rgba(0,0,0,.05);color:var(--accent)}
+.group{display:flex;flex-direction:column;gap:8px}
+.group>h3{font-size:13px;font-weight:500;color:var(--text-2);padding:0 4px}
+.form-rows>div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;min-width:0}
+.form-rows>div+div{border-top:1px solid var(--line)}
+.form-rows .lbl{display:flex;flex-direction:column;min-width:0}
+.form-rows .lbl small{font-size:12px;color:var(--text-2)}
+@media (max-width:900px){.settings{grid-template-columns:1fr}.snav{position:static;flex-direction:row;overflow-x:auto}.snav button{white-space:nowrap}}
+
+/* ---------- Charts ---------- */
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart text{fill:var(--text-2);font-size:11px;font-family:var(--font)}
+.hbar{display:grid;grid-template-columns:72px minmax(0,1fr) 48px;align-items:center;gap:12px;font-size:13px;padding:5px 0}
+.hbar .bar{height:10px}
+.hbar .bar i{background:var(--chart-1);border-radius:4px}
+.hbar b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- Docs views (overview, audit, design system) ---------- */
+.doc{max-width:1120px;margin:0 auto;padding:56px max(24px,env(safe-area-inset-right,0px)) 96px max(24px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:56px}
+.doc-hero{display:flex;flex-direction:column;gap:16px;max-width:760px}
+.doc-hero .lead{font-size:19px;line-height:28px;color:var(--text-2);letter-spacing:-.01em}
+.doc h2{font-size:24px;line-height:30px;letter-spacing:-.018em}
+.doc section{display:flex;flex-direction:column;gap:20px}
+.doc section>p{max-width:68ch;color:var(--text-2)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.pcard{padding:20px;display:flex;flex-direction:column;gap:8px}
+.pcard p{color:var(--text-2);font-size:14px;line-height:20px}
+.journey{display:flex;align-items:center;gap:14px;padding:14px 20px;border-top:1px solid var(--line);text-decoration:none;color:inherit;transition:background .12s}
+.journey:first-child{border-top:0}
+.journey:hover{background:#FAFAFB}
+.journey .grow{flex:1;min-width:0}
+.journey .grow small{display:block;color:var(--text-2);font-size:13px;white-space:normal}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.map .card{padding:16px 18px}
+.map ul{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.map li{display:flex;gap:8px;align-items:baseline}
+.map li small{color:var(--text-2);font-size:12px}
+.verdict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.verdict .card{padding:20px}
+.verdict ul{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:20px}
+.verdict li{display:flex;gap:10px} .verdict li svg{flex:none;margin-top:2px}
+@media (max-width:900px){.verdict{grid-template-columns:1fr}}
+.finding{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:16px 20px;border-top:1px solid var(--line)}
+.finding:first-child{border-top:0}
+.finding .n{font-size:12px;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums;padding-top:2px}
+.finding p{font-size:14px;line-height:20px;color:var(--text-2)} .finding b{font-weight:500;color:var(--text);display:block;margin-bottom:2px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.sw{overflow:hidden}
+.sw .chip{height:72px;border-bottom:1px solid rgba(0,0,0,.05)}
+.sw .meta{padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.sw .meta code{font-family:var(--mono);font-size:11.5px;color:var(--text-2)}
+.typerow{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid var(--line);align-items:baseline}
+.typerow:first-child{border-top:0}
+.typerow small{font-size:12px;color:var(--text-2);font-family:var(--mono)}
+.specimen{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:20px}
+.spec-label{font-size:12px;color:var(--text-2);width:100%;margin-top:4px}
+.space-row{display:flex;align-items:center;gap:16px;font-size:13px;padding:6px 0}
+.space-row i{display:block;height:12px;background:var(--accent);border-radius:3px;opacity:.85}
+.space-row code{font-family:var(--mono);font-size:12px;width:70px;color:var(--text-2)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.icons div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;font-size:11px;color:var(--text-2);border-radius:10px}
+.icons div:hover{background:var(--surface)}
+.icons svg{color:var(--text)}
+@media (max-width:640px){.typerow{grid-template-columns:1fr}.doc{gap:40px;padding-top:32px}}
+
+/* ---------- Parent (mobile) ---------- */
+.parent-stage{display:flex;justify-content:center;gap:48px;padding:40px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));align-items:flex-start;flex-wrap:wrap}
+.parent-aside{max-width:320px;display:flex;flex-direction:column;gap:16px;padding-top:24px}
+.parent-aside p{color:var(--text-2);font-size:14px;line-height:21px}
+.phone{width:390px;height:844px;border-radius:54px;background:#0B0B0C;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.18);flex:none;max-width:100%}
+.screen{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:var(--canvas);display:flex;flex-direction:column}
+.status{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 34px;font-size:15px;font-weight:600;flex:none}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#0B0B0C}
+.m-scroll{flex:1;overflow-y:auto;padding:4px 16px 24px;display:flex;flex-direction:column;gap:16px;scrollbar-width:none}
+.m-scroll::-webkit-scrollbar{display:none}
+.m-head{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 0}
+.m-tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.92);backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:8px 8px 28px}
+.m-tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:500;color:var(--text-2);padding:4px 0;min-height:44px}
+.m-tabs button[aria-current="true"]{color:var(--accent)}
+.m-card{background:var(--surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--e1)}
+.m-row{display:flex;align-items:center;gap:12px}
+.m-big{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.m-list{background:var(--surface);border-radius:14px;overflow:hidden}
+.m-list>div,.m-list>button{display:flex;align-items:center;gap:12px;padding:12px 14px;width:100%;border:0;background:transparent;text-align:left;min-height:52px}
+.m-list>*+*{border-top:1px solid var(--line)}
+.m-list .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.m-list .grow small{font-size:12.5px;color:var(--text-2)}
+.m-sec{font-size:13px;color:var(--text-2);padding:8px 4px 0;font-weight:500}
+.sheet-scrim{position:absolute;inset:0;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;animation:fade .2s;z-index:5}
+.sheet{background:var(--canvas);width:100%;border-radius:22px 22px 0 0;max-height:94%;display:flex;flex-direction:column;animation:sheet .3s var(--ease)}
+@keyframes sheet{from{transform:translateY(40%)}}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line-strong);margin:8px auto 0;flex:none}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px;flex:none}
+.sheet-b{overflow-y:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:14px}
+.sheet-f{padding:12px 16px 30px;flex:none;display:flex;flex-direction:column;gap:8px}
+.ring{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;margin:8px auto 0}
+.ring.wait{background:var(--accent-soft);color:var(--accent);animation:pulse 1.6s infinite}
+.ring.ok{background:var(--ok-bg);color:var(--ok)} .ring.bad{background:var(--danger-bg);color:var(--danger)}
+.center{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.sim{border:1px dashed var(--line-strong);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.sim p{font-size:11px;color:var(--text-2);text-align:center;text-transform:uppercase;letter-spacing:.06em;font-weight:500}
+.sim div{display:flex;gap:6px}
+.sim button{flex:1}
+@media (max-width:480px){
+  .parent-stage{padding:0;gap:0}
+  .parent-aside{display:none}
+  .phone{width:100%;height:calc(100vh - var(--bar-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border-radius:0;padding:0;box-shadow:none;background:var(--canvas)}
+  .screen{border-radius:0}.status,.island{display:none}
+}
+
+/* ---------- Login ---------- */
+.login{min-height:calc(100vh - var(--bar-h));display:grid;place-items:center;padding:32px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+.login .card{width:min(400px,100%);padding:32px;display:flex;flex-direction:column;gap:20px}
+.h-sm{font-size:13px;font-weight:500;color:var(--text-2)}
+.inst{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.fst th,.fst td{padding:9px 10px}
+.toast{max-width:calc(100vw - 32px);white-space:normal}
+.rows .v{min-width:0;overflow-wrap:anywhere}
+</style>
+
+<header class="proto" role="banner">
+  <div class="proto-brand"><span class="mark" aria-hidden="true">LF</span><b>Les Flamboyants</b><small>Refonte · prototype</small></div>
+  <nav class="proto-nav" aria-label="Livrables">
+    <a href="#overview" data-r="overview">Présentation</a>
+    <a href="#audit" data-r="audit">Audit</a>
+    <a href="#design-system" data-r="design-system">Design System</a>
+    <a href="#dashboard" data-r="app">Back-office</a>
+    <a href="#parent" data-r="parent">Espace Parent</a>
+  </nav>
+  <label class="proto-role" id="roleWrap"><span>Connecté en tant que</span>
+    <select id="role" aria-label="Rôle simulé">
+      <option value="admin">Administrateur</option>
+      <option value="accountant">Comptable</option>
+      <option value="secretary">Secrétariat</option>
+    </select>
+  </label>
+</header>
+<main id="view"></main>
+<div id="layer"></div>
+<div class="toast-zone" id="toasts" aria-live="polite"></div>
+<script>
+/* ===================== Icons (Lucide, ISC) ===================== */
+const ICONS = {
+  dashboard:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  cap:'<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><path d="M22 10v6"/>',
+  school:'<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M18 5v17"/><path d="m4 6 8-4 8 4"/><path d="M6 5v17"/><circle cx="12" cy="9" r="2"/>',
+  userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
+  swap:'<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+  alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  triangle:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  refund:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  chevR:'<path d="m9 18 6-6-6-6"/>', chevD:'<path d="m6 9 6 6 6-6"/>', chevL:'<path d="m15 18-6-6 6-6"/>',
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  phone:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+  more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  message:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  checkCircle:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  xCircle:'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  receipt:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+  retry:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  arrowUR:'<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  arrowR:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  filter:'<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',
+  menu:'<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  minus:'<path d="M5 12h14"/>',
+  history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+};
+const ic = (n, s = 18, w = 1.75) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+/* ===================== Formatting ===================== */
+const NF = new Intl.NumberFormat('fr-FR');
+const f = n => NF.format(n);
+const F = n => `${NF.format(n)} FCFA`;
+const M = n => `${(n / 1e6).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M`;
+const pct = (a, b) => Math.round((a / b) * 1000) / 10;
+const P = n => `${n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
+const initials = s => s.split(' ').map(w => w[0]).slice(0, 2).join('');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ===================== Données de démo (US-11 : 2 années, 6 classes, 150 élèves, 1 compte par rôle) =====================
+   Tous les montants affichés sont calculés à partir des lignes de frais et des paiements ci-dessous. */
+const TODAY = '2026-11-24';
+const SCHOOL = { name: 'Complexe scolaire Les Flamboyants', short: 'Les Flamboyants', city: 'Cotonou', today: 'Mardi 24 novembre 2026' };
+const D = iso => iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—';
+const DT = iso => `${D(iso)} · ${iso.slice(11, 16)}`;
+const slug = x => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, '.');
+
+// 4 rôles (US-04)
+const ROLES = {
+  admin: { name: 'Denise Ahouansou', title: 'Administrateur', mail: 'admin@lesflamboyants.test', home: 'dashboard' },
+  accountant: { name: 'Armand Gbaguidi', title: 'Comptable', mail: 'comptable@lesflamboyants.test', home: 'transactions' },
+  secretary: { name: 'Sophie Adéoti', title: 'Secrétariat', mail: 'secretariat@lesflamboyants.test', home: 'eleves' },
+};
+const PARENT_MAIL = 'mawuli.houenou@exemple.test';
+
+// Référentiels (US-12, US-19)
+const YEARS = [
+  { id: 1, name: '2026–2027', start: '2026-09-07', end: '2027-06-30', cur: true },
+  { id: 2, name: '2025–2026', start: '2025-09-08', end: '2026-06-30', cur: false },
+];
+const LEVELS = ['6ème', '5ème', '4ème', '3ème', '2nde', 'Tle'];
+const CLASSES = [['6ème A', '6ème', 30], ['5ème A', '5ème', 30], ['4ème A', '4ème', 30], ['3ème A', '3ème', 30], ['2nde C', '2nde', 30], ['Tle D', 'Tle', 25]]
+  .map(([name, level, cap], i) => ({ id: i + 1, name, level, cap, year: 1 }));
+const KINDS = { registration: 'Inscription', tuition: 'Scolarité', general: 'Frais général' };
+const FEE_TYPES = [
+  { id: 1, name: 'Inscription', kind: 'registration', mand: true },
+  { id: 2, name: 'Scolarité', kind: 'tuition', mand: true },
+  { id: 3, name: 'Frais généraux', kind: 'general', mand: true },
+  { id: 4, name: 'Cantine', kind: 'general', mand: false },
+  { id: 5, name: 'Transport', kind: 'general', mand: false },
+];
+const SCOL = { '6ème': 215000, '5ème': 215000, '4ème': 235000, '3ème': 235000, '2nde': 225000, 'Tle': 225000 };
+const BAREMES = [];
+LEVELS.forEach(level => [[1, 35000], [2, SCOL[level]], [3, 25000], [4, 45000], [5, 60000]].forEach(([type, amount]) => BAREMES.push({ id: BAREMES.length + 1, level, type, amount, year: 1 })));
+const PLANS = LEVELS.map((level, i) => ({ id: i + 1, level, year: 1, inst: [{ p: 40, d: '2026-09-30' }, { p: 30, d: '2027-01-15' }, { p: 30, d: '2027-04-30' }] }));
+const GENERAL_DUE = '2026-09-30';
+const typeOf = id => FEE_TYPES.find(t => t.id === id);
+const bareme = (level, type) => (BAREMES.find(b => b.level === level && b.type === type && b.year === 1) || {}).amount || 0;
+const levelOf = cls => CLASSES.find(c => c.name === cls && c.year === 1).level;
+const inClass = name => STUDENTS.filter(s => s.c === name).length;
+
+// FeeGenerator (US-14, US-16) : inscription, frais obligatoires, tranches, facultatifs cochés. La dernière tranche absorbe l'arrondi.
+function feeLines(level, opts) {
+  const L = [];
+  FEE_TYPES.filter(t => t.kind === 'registration' && bareme(level, t.id)).forEach(t => L.push({ l: t.name, type: t.id, due: bareme(level, t.id), date: null }));
+  FEE_TYPES.filter(t => t.kind === 'general' && t.mand && bareme(level, t.id)).forEach(t => L.push({ l: t.name, type: t.id, due: bareme(level, t.id), date: GENERAL_DUE }));
+  FEE_TYPES.filter(t => t.kind === 'tuition' && bareme(level, t.id)).forEach(t => {
+    const total = bareme(level, t.id), inst = (PLANS.find(p => p.level === level && p.year === 1) || { inst: [] }).inst; let sum = 0;
+    inst.forEach((x, i) => { const a = i === inst.length - 1 ? total - sum : Math.round(total * x.p / 100); sum += a; L.push({ l: `Tranche ${i + 1}`, type: t.id, due: a, date: x.d }); });
+  });
+  (opts || []).forEach(id => L.push({ l: typeOf(id).name, type: id, due: bareme(level, id), date: GENERAL_DUE }));
+  return L;
+}
+// Répartition (US-23) : inscription, puis échéance la plus ancienne.
+function payOrder(lines) {
+  return lines.map((x, i) => ({ x, i })).sort((a, b) => {
+    const ra = typeOf(a.x.type).kind === 'registration' ? 0 : 1, rb = typeOf(b.x.type).kind === 'registration' ? 0 : 1;
+    return ra - rb || (a.x.date || '9').localeCompare(b.x.date || '9') || a.i - b.i;
+  }).map(o => o.x);
+}
+function spread(lines, amount) {
+  const out = []; let left = amount;
+  for (const x of payOrder(lines)) { const a = Math.min(left, x.due - x.paid); if (a > 0) { out.push({ x, a }); left -= a; } }
+  return out;
+}
+const PAY = [];
+const net = p => p.st === 'succeeded' || p.st === 'refunded' ? p.amt - (p.back || 0) : 0;
+function settle(s) {
+  s.lines.forEach(x => { x.paid = 0; });
+  PAY.filter(p => p.sid === s.id).sort((a, b) => a.at.localeCompare(b.at)).forEach(p => { p.alloc = spread(s.lines, net(p)); p.alloc.forEach(o => { o.x.paid += o.a; }); });
+}
+// MarkOverdueFees (US-24) : une ligne non soldée après sa date limite est en retard.
+const lineSt = x => x.paid >= x.due ? 'paid' : x.date && x.date < TODAY ? 'overdue' : x.paid > 0 ? 'partial' : 'pending';
+const LST = { paid: ['Payé', 'b-ok'], partial: ['Partiel', 'b-warn'], overdue: ['En retard', 'b-danger'], pending: ['À payer', 'b-neutral'] };
+const totals = s => s.lines.reduce((t, x) => { t.due += x.due; t.paid += x.paid; t.rest += x.due - x.paid; if (lineSt(x) === 'overdue') t.late += x.due - x.paid; return t; }, { due: 0, paid: 0, rest: 0, late: 0 });
+const lateLines = s => s.lines.filter(x => lineSt(x) === 'overdue');
+const days = iso => Math.round((new Date(TODAY) - new Date(iso)) / 864e5);
+
+let seed = 20261124; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const pick = a => a[Math.floor(rnd() * a.length)];
+const STUDENTS = [];
+const pad = (n, w) => String(n).padStart(w, '0');
+let nextId = 1;
+function addStudent(d) {
+  const s = { id: 's' + nextId, mat: 'CEG-26-' + pad(nextId, 4), opts: [], ...d, n: `${d.pre} ${d.nom}` }; nextId++;
+  s.lines = feeLines(levelOf(s.c), s.opts); STUDENTS.push(s); return s;
+}
+const payer = s => s.par.find(g => g.payer);
+function pay(s, amt, at, m, o = {}) { const p = { id: PAY.length + 1, uuid: 'p' + (PAY.length + 1), sid: s.id, amt, at, m, st: 'succeeded', phone: m === 'momo' ? payer(s).tel : null, ...o }; PAY.push(p); return p; }
+
+[['Houénou', 'Sènami', 'F', '2012-05-11', '3ème A', 'Mawuli Houénou', 'Père', '01 96 10 45 22', [[60000, '2026-09-05T09:10', 'momo'], [94000, '2026-09-28T11:21', 'momo'], [20000, '2026-11-18T07:51', 'momo']]],
+ ['Houénou', 'Kossi', 'M', '2015-02-03', '6ème A', 'Mawuli Houénou', 'Père', '01 96 10 45 22', [[60000, '2026-09-05T09:32', 'cash']]],
+ ['Agbodjan', 'Adjovi', 'F', '2009-07-19', 'Tle D', 'Codjo Agbodjan', 'Père', '01 97 42 18 06', [[60000, '2026-09-03T10:05', 'momo'], [157500, '2026-09-29T18:12', 'momo'], [67500, '2026-11-20T19:12', 'momo']]],
+ ['Hountondji', 'Codjo', 'M', '2009-01-27', 'Tle D', 'Émilie Hountondji', 'Mère', '01 91 08 33 14', [[60000, '2026-09-04T08:40', 'cash'], [49000, '2026-11-23T18:47', 'momo']]],
+ ['Dossou', 'Koffi', 'M', '2012-10-08', '3ème A', 'Séraphine Dossou', 'Mère', '01 97 63 29 41', [[35000, '2026-09-04T09:20', 'cash']]],
+ ['Aïssi', 'Grâce', 'F', '2013-12-01', '5ème A', 'Marcellin Aïssi', 'Père', '01 66 21 47 90', [[60000, '2026-09-02T12:02', 'momo'], [86000, '2026-09-27T16:30', 'momo']]],
+ ['Zinsou', 'Fifamè', 'F', '2013-03-15', '4ème A', 'Rodrigue Zinsou', 'Tuteur', '01 95 72 10 38', [[60000, '2026-09-06T10:00', 'momo'], [94000, '2026-11-22T11:03', 'momo']]],
+ ['Ahouandjinou', 'Mahougnon', 'M', '2011-06-22', '2nde C', 'Bernadette Ahouandjinou', 'Mère', '01 94 55 02 17', [[60000, '2026-09-08T09:15', 'momo']]],
+ ['Kpadonou', 'Ifèdé', 'F', '2015-08-30', '6ème A', 'Gilles Kpadonou', 'Père', '01 67 30 88 12', [[60000, '2026-08-28T10:20', 'cash'], [215000, '2026-10-09T15:45', 'momo']]],
+ ['Bello', 'Rachidi', 'M', '2009-11-12', 'Tle D', 'Aminatou Bello', 'Mère', '01 96 48 71 05', [[150000, '2026-09-26T13:05', 'momo'], [67500, '2026-11-24T09:58', 'momo']]],
+ ['Tossou', 'Ornella', 'F', '2013-04-05', '4ème A', 'Fernand Tossou', 'Père', '01 61 09 54 23', [[129000, '2026-09-30T11:40', 'momo'], [25000, '2026-11-24T09:12', 'cash']]],
+ ['Gnonlonfoun', 'Eméric', 'M', '2014-09-17', '5ème A', 'Prisca Gnonlonfoun', 'Mère', '01 90 26 13 77', [[60000, '2026-09-05T11:11', 'momo'], [15000, '2026-10-10T17:20', 'momo'], [86000, '2026-11-21T08:35', 'cash']]],
+ ['Dossa', 'Yao', 'M', '2013-01-09', '4ème A', 'Hortense Dossa', 'Mère', '01 62 84 31 59', [[60000, '2026-09-07T10:10', 'cash']]],
+ ['Agossou', 'Chimène', 'F', '2014-02-26', '5ème A', 'Luc Agossou', 'Père', '01 69 17 40 66', [[60000, '2026-09-09T14:30', 'momo']]],
+ ['Akpovi', 'Bienvenu', 'M', '2009-03-31', 'Tle D', 'Clarisse Akpovi', 'Mère', '01 98 03 56 72', []],
+].forEach(([nom, pre, sexe, nais, c, pn, lien, tel, ps]) => {
+  const s = addStudent({ nom, pre, sexe, nais, c, par: [{ n: pn, lien, tel, mail: slug(pn) + '@exemple.test', payer: true }] });
+  ps.forEach(([a, at, m]) => pay(s, a, at, m));
+});
+const NOMS = ['Adjakou', 'Hounkpatin', 'Sossou', 'Dagba', 'Gbénou', 'Lawani', 'Zannou', 'Kouassi', 'Tchibozo', 'Amoussou', 'Codjia', 'Fagnon', 'Bocovo', 'Hessou', 'Kiki', 'Djossa', 'Vodounou', 'Yèhouénou', 'Assogba', 'Gandaho'];
+const PRE_F = ['Afi', 'Reine', 'Nadège', 'Mariam', 'Estelle', 'Sabine', 'Colombe', 'Inès', 'Rolande', 'Yasmine'], PRE_M = ['Sèwanou', 'Fabrice', 'Ismaël', 'Romaric', 'Giovanni', 'Wilfrid', 'Nourou', 'Hervé', 'Donald', 'Cyrille'];
+const PRE_P = ['Pascal', 'Odile', 'Salami', 'Justine', 'Firmin', 'Rosalie', 'Edgard', 'Viviane', 'Théophile', 'Awa'];
+const TARGET = { '6ème A': 28, '5ème A': 26, '4ème A': 25, '3ème A': 27, '2nde C': 22, 'Tle D': 22 }, BIRTH = { '6ème A': 2015, '5ème A': 2014, '4ème A': 2013, '3ème A': 2012, '2nde C': 2011, 'Tle D': 2009 };
+Object.keys(TARGET).forEach(c => {
+  while (inClass(c) < TARGET[c]) {
+    const sexe = rnd() < .5 ? 'F' : 'M', nom = pick(NOMS), pn = `${pick(PRE_P)} ${nom}`, opts = []; if (rnd() < .25) opts.push(4); if (rnd() < .12) opts.push(5);
+    const s = addStudent({ nom, pre: pick(sexe === 'F' ? PRE_F : PRE_M), sexe, nais: `${BIRTH[c]}-${pad(1 + Math.floor(rnd() * 12), 2)}-${pad(1 + Math.floor(rnd() * 28), 2)}`, c, opts, par: [{ n: pn, lien: pick(['Père', 'Mère']), tel: `01 ${pick([61, 66, 67, 90, 95, 96, 97])} ${pad(Math.floor(rnd() * 100), 2)} ${pad(Math.floor(rnd() * 100), 2)} ${pad(Math.floor(rnd() * 100), 2)}`, mail: `${slug(pn)}${nextId}@exemple.test`, payer: true }] });
+    const k = STUDENTS.length, m = () => rnd() < .28 ? 'cash' : 'momo', at = (mo, a, b) => `2026-${pad(mo, 2)}-${pad(a + Math.floor(rnd() * (b - a + 1)), 2)}T${pad(8 + Math.floor(rnd() * 10), 2)}:${pad(Math.floor(rnd() * 60), 2)}`;
+    const insc = s.lines[0].due, first = s.lines.filter(x => x.date === GENERAL_DUE).reduce((a, x) => a + x.due, 0), rest = s.lines.reduce((a, x) => a + x.due, 0) - insc - first;
+    pay(s, insc, k % 3 ? at(8, 17, 31) : at(9, 1, 7), m());
+    if (k % 17 === 0) pay(s, Math.round(first * .4 / 5000) * 5000, at(9, 20, 30), m());
+    else { if (k % 4 === 0) pay(s, first, at(10, 1, 25), m()); else pay(s, first, at(9, 10, 30), m()); if (k % 11 === 0) pay(s, rest, at(11, 2, 20), m()); else if (k % 13 === 0) pay(s, 30000, at(11, 3, 23), 'momo'); }
+  }
+});
+const stu = id => STUDENTS.find(s => s.id === id);
+const named = n => STUDENTS.find(s => s.n === n);
+pay(named('Kossi Houénou'), 40000, '2026-11-24T10:15', 'momo', { st: 'failed', why: 'Solde MoMo insuffisant' });
+pay(named('Mahougnon Ahouandjinou'), 30000, '2026-11-23T16:20', 'momo', { st: 'failed', why: 'Refusé par le payeur' });
+pay(named('Grâce Aïssi'), 64500, '2026-11-24T10:42', 'momo', { st: 'pending' });
+// Reçus : numéro séquentiel par année (US-25)
+let recSeq = 0;
+const nextRec = () => `2026-${pad(++recSeq, 5)}`;
+PAY.filter(p => p.st === 'succeeded').sort((a, b) => a.at.localeCompare(b.at)).forEach(p => { p.rec = nextRec(); });
+
+// Remboursements (US-26) : demandé → approuvé ou refusé → traité
+const findPay = (n, amt) => PAY.find(p => p.sid === named(n).id && p.amt === amt && p.st === 'succeeded');
+const REFUNDS = [
+  { id: 4, p: findPay('Sènami Houénou', 20000), amt: 20000, why: 'Paiement en double', by: 'Armand Gbaguidi', at: '2026-11-21', st: 'requested' },
+  { id: 3, p: findPay('Adjovi Agbodjan', 67500), amt: 67500, why: 'Versement anticipé à rendre au parent', by: 'Armand Gbaguidi', at: '2026-11-21', st: 'approved', dec: 'Denise Ahouansou' },
+  { id: 2, p: findPay('Eméric Gnonlonfoun', 15000), amt: 15000, why: 'Versé pour un autre élève', by: 'Armand Gbaguidi', at: '2026-11-12', st: 'processed', dec: 'Denise Ahouansou' },
+  { id: 1, p: findPay('Fifamè Zinsou', 94000), amt: 25000, why: 'Demande du parent', by: 'Armand Gbaguidi', at: '2026-11-23', st: 'rejected', dec: 'Denise Ahouansou', rej: 'La tranche est due.' },
+];
+REFUNDS[2].p.back = 15000; REFUNDS[2].p.st = 'refunded';
+const RST = { requested: ['Demandé', 'b-warn'], approved: ['Approuvé', 'b-info'], rejected: ['Refusé', 'b-neutral'], processed: ['Traité', 'b-ok'] };
+const PST = { initiated: ['Initié', 'b-neutral'], pending: ['En attente', 'b-warn'], succeeded: ['Réussi', 'b-ok'], failed: ['Échoué', 'b-danger'], refunded: ['Remboursé', 'b-info'] };
+const OP = { momo: 'MoMo', cash: 'Espèces' };
+const opChip = k => `<span class="op op-${k === 'momo' ? 'mtn' : 'cash'}"><i></i>${OP[k]}</span>`;
+const badge = ([l, c]) => `<span class="badge ${c}">${l}</span>`;
+STUDENTS.forEach(settle);
+const stuBadge = s => { const t = totals(s); return badge(t.rest === 0 ? ['Soldé', 'b-ok'] : t.late ? ['En retard', 'b-danger'] : ['À jour', 'b-info']); };
+
+// Historique des envois (US-29, US-38, US-39) : rappels J-7 et J-2 de la tranche 1, une fois par parent
+const NLOG = [];
+const log = (g, what, at, ok = true, err = '') => ['E-mail', 'In-app'].forEach(ch => NLOG.push({ to: g.n, mail: g.mail, ch, at, what, ok: ch === 'In-app' || ok, err }));
+[['2026-09-23T09:00', 'Rappel J‑7'], ['2026-09-28T09:00', 'Rappel J‑2']].forEach(([at, l]) => {
+  const seen = new Set();
+  STUDENTS.forEach(s => { const open = s.lines.some(x => x.date === GENERAL_DUE && x.due > PAY.filter(p => p.sid === s.id && p.at < at).reduce((t, p) => t + (p.alloc || []).filter(o => o.x === x).reduce((a, o) => a + o.a, 0), 0)), g = payer(s);
+    if (open && !seen.has(g.mail)) { seen.add(g.mail); log(g, `${l} · échéance du 30/09/2026`, at, g.n !== 'Séraphine Dossou', 'Adresse refusée par le serveur'); } });
+});
+PAY.filter(p => p.at >= '2026-11-18' && p.st === 'succeeded').forEach(p => log(payer(stu(p.sid)), `Paiement réussi · reçu ${p.rec}`, p.at));
+PAY.filter(p => p.st === 'failed').forEach(p => log(payer(stu(p.sid)), `Paiement échoué · ${F(p.amt)}`, p.at));
+log(payer(named('Eméric Gnonlonfoun')), 'Remboursement traité · 15 000 FCFA', '2026-11-14T16:02');
+NLOG.sort((a, b) => b.at.localeCompare(a.at));
+
+// Cloche (US-42), pour tout utilisateur connecté
+const NOTIFS = { admin: [], accountant: [], secretary: [], guardian: [
+  { t: 'Paiement échoué', s: 'Kossi · 40 000 FCFA · aucun montant débité', at: '2026-11-24T10:15', i: 'xCircle', tone: 'it-danger', read: false },
+  { t: 'Paiement réussi', s: `Sènami · 20 000 FCFA · reçu ${findPay('Sènami Houénou', 20000).rec}`, at: '2026-11-18T07:51', i: 'checkCircle', tone: 'it-ok', read: true },
+] };
+NOTIFS.admin.push({ t: 'Remboursement à valider', s: 'Sènami Houénou · 20 000 FCFA', at: '2026-11-21T14:20', i: 'refund', tone: 'it-warn', read: false });
+NOTIFS.accountant.push({ t: 'Remboursement approuvé', s: 'Adjovi Agbodjan · 67 500 FCFA', at: '2026-11-22T09:10', i: 'refund', tone: 'it-accent', read: false });
+const unread = who => NOTIFS[who].filter(x => !x.read).length;
+const notify = (who, n) => NOTIFS[who].unshift({ at: TODAY + 'T11:30', read: false, ...n });
+const isMawuli = s => payer(s).mail === PARENT_MAIL;
+/* ===================== État ===================== */
+const S = {
+  role: 'admin', page: 'dashboard',
+  el: { q: '', pg: 1 }, tx: { q: '', cls: '', st: '', m: '', per: '', pg: 1 }, imp: { q: '', cls: '', st: '', per: '', pg: 1 },
+  rf: 'all', nl: { q: '', ch: '', res: '', day: '', pg: 1 }, db: { year: '1', cls: '', per: '' }, set: 'years',
+};
+const PER = 20; // pagination du contrat d'API
+// Droits par rôle (US-04), conformes aux x-roles de docs/openapi.yaml
+const can = {
+  dashboard: ['admin', 'accountant'], eleves: ['admin', 'accountant', 'secretary'], encaissement: ['admin', 'accountant', 'secretary'],
+  transactions: ['admin', 'accountant', 'secretary'], impayes: ['admin', 'accountant'], remboursements: ['admin', 'accountant'],
+  notifications: ['admin', 'accountant'], parametres: ['admin'],
+};
+const allowed = (page, r = S.role) => can[page].includes(r);
+const isOffice = () => S.role === 'admin' || S.role === 'secretary';
+const NAV = [
+  { id: 'dashboard', l: 'Tableau de bord', i: 'dashboard' },
+  { sec: 'Scolarité' }, { id: 'eleves', l: 'Élèves', i: 'users' },
+  { sec: 'Finances' }, { id: 'encaissement', l: 'Encaissement', i: 'cash' }, { id: 'transactions', l: 'Paiements', i: 'swap' }, { id: 'impayes', l: 'Impayés', i: 'alert' },
+  { id: 'remboursements', l: 'Remboursements', i: 'refund' }, { id: 'notifications', l: 'Notifications envoyées', i: 'send' },
+  { sec: 'Configuration' }, { id: 'parametres', l: 'Paramètres', i: 'settings' },
+];
+const TITLES = Object.fromEntries(NAV.filter(n => n.id).map(n => [n.id, n.l]));
+const curYear = () => YEARS.find(y => y.cur);
+
+function sidebar() {
+  const u = ROLES[S.role]; let sec = null;
+  let html = `<div class="side-school"><span class="logo">LF</span><div><b>${SCHOOL.short}</b><small>${u.title}</small></div></div>`;
+  for (const n of NAV) {
+    if (n.sec) { sec = n.sec; continue; }
+    if (!allowed(n.id)) continue;
+    if (sec) { html += `<div class="side-sec">${sec}</div>`; sec = null; }
+    html += `<a class="nav" href="#${n.id}" ${S.page === n.id ? 'aria-current="page"' : ''}>${ic(n.i)}<span>${n.l}</span></a>`;
+  }
+  return `<aside class="side" id="side">${html}<div class="side-user"><span class="av">${initials(u.name)}</span><div class="cell-2"><span>${u.name}</span><small>${u.title}</small></div><button class="btn btn-icon btn-sm" data-act="logout" aria-label="Se déconnecter">${ic('logout', 16)}</button></div></aside>`;
+}
+function topbar() {
+  const n = unread(S.role);
+  return `<header class="top"><button class="btn btn-icon menu-btn" data-act="menu" aria-label="Ouvrir le menu">${ic('menu')}</button><div class="crumb">${SCHOOL.short}${ic('chevR', 14)}<b>${TITLES[S.page]}</b></div>
+    <button class="btn btn-icon bell" style="margin-left:auto" aria-label="Notifications, ${n} non lues" data-act="notifs">${ic('bell')}${n ? `<span class="bell-n">${n}</span>` : ''}</button></header>`;
+}
+const shell = body => `<div class="app">${sidebar()}<div class="main">${topbar()}<div class="content">${body}</div></div></div>`;
+const pageHead = (t, sub, acts = '') => `<div class="ph"><div class="t"><h1 class="t-title1">${t}</h1><p class="muted">${sub}</p></div><div class="acts">${acts}</div></div>`;
+const seg = (name, cur, items) => `<div class="seg" role="group">${items.map(([v, l, c]) => `<button type="button" data-seg="${name}" data-v="${v}" aria-pressed="${cur === v}">${l}${c != null ? `<span class="count">${c}</span>` : ''}</button>`).join('')}</div>`;
+const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('');
+// data-f="groupe.clé" : filtre lié à l'état
+const filt = (id, label, list, cur) => `<select class="select" id="f-${id.replace('.', '-')}" data-f="${id}" aria-label="${label}">${opts(list, cur)}</select>`;
+const search = (id, ph, val) => `<label class="search">${ic('search', 16)}<input class="input" id="f-${id.replace('.', '-')}" data-f="${id}" placeholder="${ph}" value="${esc(val)}" aria-label="${ph}"></label>`;
+const clsList = () => [['', 'Toutes les classes'], ...CLASSES.filter(c => c.year === curYear().id).map(c => [c.name, c.name])];
+const empty = (n, t) => `<tr><td colspan="${n}" style="padding:48px;text-align:center" class="muted">${t}</td></tr>`;
+function table(heads, rows, none) { return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${heads.map(h => `<th ${h[0] === '>' ? 'class="r"' : ''}>${h.replace(/^>/, '')}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : empty(heads.length, none)}</tbody></table></div>`; }
+function paged(list, grp) {
+  const last = Math.max(1, Math.ceil(list.length / PER)), pg = Math.min(S[grp].pg, last); S[grp].pg = pg;
+  return { rows: list.slice((pg - 1) * PER, pg * PER), foot: `<div class="tbl-foot"><span>${list.length} résultat${list.length > 1 ? 's' : ''} · page ${pg} sur ${last}</span><div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" data-act="page" data-grp="${grp}" data-d="-1" ${pg < 2 ? 'disabled' : ''}>Précédent</button><button class="btn btn-secondary btn-sm" data-act="page" data-grp="${grp}" data-d="1" ${pg >= last ? 'disabled' : ''}>Suivant</button></div></div>` };
+}
+const monthName = k => new Date(k + '-15').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());
+const months = () => [...new Set(PAY.map(p => p.at.slice(0, 7)))].sort();
+const xls = (what, n) => `<button class="btn btn-secondary" data-act="toast" data-msg="${what}-${TODAY}.xlsx : ${n} lignes, filtres actifs appliqués, montants en nombres">${ic('download', 16)}Exporter (.xlsx)</button>`;
+
+/* ===================== Tableau de bord (US-34, US-40) ===================== */
+function barChart(data) {
+  const W = 640, H = 230, L = 46, R = 8, T = 22, B = 28, top = Math.max(1, ...data.map(d => d.v)), step = [1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7].find(s => top / s <= 5) || 2e7, max = Math.ceil(top / step) * step;
+  const bw = (W - L - R) / data.length, y = v => T + (H - T - B) * (1 - v / max), lab = v => `${(v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} M`;
+  let g = ''; for (let v = 0; v <= max; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--chart-grid)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${lab(v)}</text>`;
+  data.forEach((d, i) => { const w = Math.min(64, bw * .5), x = L + i * bw + (bw - w) / 2; g += `<rect x="${x}" y="${y(d.v)}" width="${w}" height="${y(0) - y(d.v)}" rx="4" fill="var(--chart-1)" opacity="${d.on ? 1 : .3}"/><text x="${x + w / 2}" y="${y(d.v) - 6}" text-anchor="middle" style="fill:var(--text);font-weight:500">${lab(d.v)}</text><text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${d.l}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Recettes par mois">${g}</svg>`;
+}
+// StatsService (US-34)
+function stats({ year, cls, per }) {
+  const st = Number(year) === curYear().id ? STUDENTS.filter(s => !cls || s.c === cls) : [], ids = new Set(st.map(s => s.id));
+  const t = st.reduce((a, s) => { const x = totals(s); a.due += x.due; a.paid += x.paid; a.late += x.late; a.n += x.late > 0 ? 1 : 0; return a; }, { due: 0, paid: 0, late: 0, n: 0 });
+  const all = PAY.filter(p => ids.has(p.sid) && net(p) > 0), inP = all.filter(p => !per || p.at.startsWith(per)), sum = a => a.reduce((x, p) => x + net(p), 0);
+  const mode = ['momo', 'cash'].map(m => ({ k: m, l: OP[m], v: sum(inP.filter(p => p.m === m)) }));
+  const type = FEE_TYPES.map(ft => ({ l: ft.name, v: inP.reduce((a, p) => a + p.alloc.filter(o => o.x.type === ft.id).reduce((b, o) => b + o.a, 0), 0) }));
+  return { ...t, n0: st.length, rec: sum(inP), mode, type, byMonth: months().map(k => ({ k, l: monthName(k).split(' ')[0], v: sum(all.filter(p => p.at.startsWith(k))), on: !per || per === k })) };
+}
+function vDashboard() {
+  const d = stats(S.db), tot = d.rec || 1, col = { momo: 'var(--chart-1)', cash: 'var(--chart-2)' }, scope = S.db.cls || 'Toutes les classes', when = S.db.per ? monthName(S.db.per) : 'Année entière';
+  const body = d.n0 ? `<div class="g-kpi">
+      <div class="card kpi"><span class="t-sub muted">Taux de recouvrement</span><span class="v">${P(pct(d.paid, d.due))}</span><span class="t-foot muted">${F(d.paid)} sur ${F(d.due)} · ${scope}</span></div>
+      <div class="card kpi"><span class="t-sub muted">Recettes</span><span class="v">${f(d.rec)}<small>FCFA</small></span><span class="t-foot muted">${when} · ${scope}</span></div>
+      <div class="card kpi"><span class="t-sub muted">Impayés</span><span class="v" style="color:var(--danger)">${f(d.late)}<small>FCFA</small></span><span class="t-foot muted">${d.n} élève${d.n > 1 ? 's' : ''} en retard · ${scope}</span></div></div>
+    <section class="card"><div class="card-h"><h2 class="t-headline">Recettes par période</h2><span class="t-sub muted">${scope}</span></div><div class="card-b chart tbl-wrap">${barChart(d.byMonth)}</div></section>
+    <div class="g-2"><section class="card"><div class="card-h"><h2 class="t-headline">Répartition par mode</h2><span class="t-sub muted">${when}</span></div><div class="card-b" style="display:flex;flex-direction:column;gap:16px"><div class="bar" style="height:12px">${d.mode.map(c => `<i style="width:${c.v / tot * 100}%;background:${col[c.k]}"></i>`).join('')}</div><div class="rows">${d.mode.map(c => `<div><span class="legend"><span><i style="background:${col[c.k]}"></i>${c.l}</span></span><span class="v">${F(c.v)} <span class="muted" style="font-weight:400">· ${P(pct(c.v, tot))}</span></span></div>`).join('')}</div></div></section>
+      <section class="card"><div class="card-h"><h2 class="t-headline">Répartition par type de frais</h2><span class="t-sub muted">${when}</span></div><div class="card-b">${d.type.map(t => `<div class="hbar" style="grid-template-columns:104px minmax(0,1fr) 104px"><span>${t.l}</span><span class="bar"><i style="width:${t.v / tot * 100}%"></i></span><b>${F(t.v)}</b></div>`).join('')}</div></section></div>`
+    : `<section class="card"><p class="muted" style="padding:48px;text-align:center">Aucune inscription pour ${YEARS.find(y => y.id === Number(S.db.year)).name}.</p></section>`;
+  return shell(`${pageHead('Tableau de bord', SCHOOL.today, xls('statistiques', d.byMonth.length + 2 + FEE_TYPES.length))}
+    <div class="card"><div class="toolbar" style="border:0">${filt('db.year', 'Année', YEARS.map(y => [y.id, y.name]), S.db.year)}${filt('db.cls', 'Classe', clsList(), S.db.cls)}${filt('db.per', 'Période', [['', 'Année entière'], ...months().map(k => [k, monthName(k)])], S.db.per)}</div></div>${body}`);
+}
+
+/* ===================== Relevé des frais (US-15, US-21) ===================== */
+function FeeStatementTable(s) {
+  const t = totals(s);
+  return `<div class="tbl-wrap" style="border:1px solid var(--line);border-radius:var(--r-md)"><table class="tbl fst"><thead><tr><th>Frais</th><th class="r">Dû</th><th class="r">Payé</th><th class="r">Reste</th><th>Statut</th></tr></thead><tbody>
+    ${s.lines.map(x => `<tr><td><div class="cell-2"><span>${x.l}</span><small>${x.date ? 'avant le ' + D(x.date) : 'à l’inscription'}</small></div></td><td class="r amt">${F(x.due)}</td><td class="r amt">${F(x.paid)}</td><td class="r amt">${F(x.due - x.paid)}</td><td>${badge(LST[lineSt(x)])}</td></tr>`).join('')}
+    <tr style="background:var(--canvas)"><td style="font-weight:600">Solde total</td><td class="r amt">${F(t.due)}</td><td class="r amt">${F(t.paid)}</td><td class="r amt" style="font-weight:600">${F(t.rest)}</td><td></td></tr></tbody></table></div>`;
+}
+
+/* ===================== Élèves (US-13, US-20) ===================== */
+function vEleves() {
+  const q = S.el.q.toLowerCase(), list = STUDENTS.filter(s => !q || `${s.nom} ${s.pre} ${s.nom} ${s.mat}`.toLowerCase().includes(q)), p = paged(list, 'el');
+  return shell(`${pageHead('Élèves', `${STUDENTS.length} élèves inscrits en ${curYear().name}`, isOffice() ? `<button class="btn btn-primary" data-act="enroll">${ic('plus', 16)}Inscrire un élève</button>` : '')}
+    <section class="card"><div class="toolbar">${search('el.q', 'Nom ou matricule', S.el.q)}</div>
+    ${table(['Élève', 'Classe', 'Parent payeur', '>Dû', '>Payé', '>Reste', 'Statut'], p.rows.map(s => { const t = totals(s); return `<tr class="click" data-act="student" data-id="${s.id}" tabindex="0"><td><div class="who"><span class="av">${initials(s.n)}</span><div class="cell-2"><span style="font-weight:500">${s.n}</span><small class="mono">${s.mat}</small></div></div></td><td>${s.c}</td><td>${payer(s).n}</td><td class="r amt">${F(t.due)}</td><td class="r amt">${F(t.paid)}</td><td class="r amt">${F(t.rest)}</td><td>${stuBadge(s)}</td></tr>`; }), 'Aucun élève ne correspond à cette recherche.')}${p.foot}</section>`);
+}
+function vStudent(id) {
+  const s = stu(id), t = totals(s);
+  return `<div class="scrim" data-close><aside class="drawer" style="width:min(680px,100%)" role="dialog" aria-modal="true" aria-labelledby="dr-t">
+    <div class="ov-h"><div class="who"><span class="av lg">${initials(s.n)}</span><div class="cell-2"><h2 id="dr-t" class="t-title3">${s.n}</h2><small>${s.c} · <span class="mono">${s.mat}</span></small></div></div><button class="btn btn-icon" data-close aria-label="Fermer">${ic('x')}</button></div>
+    <div class="ov-b">${t.late ? `<div class="notice n-danger">${ic('alert', 16)}<div><b>${F(t.late)} en retard</b><div>${lateLines(s).map(x => x.l).join(', ')}</div></div></div>` : ''}
+      <div class="group"><h3 class="h-sm">Identité</h3><div class="rows"><div><span class="k">Date de naissance</span><span class="v">${D(s.nais)}</span></div><div><span class="k">Sexe</span><span class="v">${s.sexe === 'F' ? 'Féminin' : 'Masculin'}</span></div></div></div>
+      <div class="group"><h3 class="h-sm">Parents</h3><div class="rows">${s.par.map(g => `<div><div class="cell-2"><span>${esc(g.n)} <span class="muted">· ${g.lien}</span></span><small>+229 ${esc(g.tel)} · ${esc(g.mail)}</small></div>${g.payer ? badge(['Payeur', 'b-info']) : ''}</div>`).join('')}</div></div>
+      <div class="group"><h3 class="h-sm">Relevé des frais ${curYear().name}</h3>${FeeStatementTable(s)}</div></div>
+    <div class="ov-f">${isOffice() ? `<button class="btn btn-secondary" data-act="edit" data-id="${id}">Modifier</button>` : ''}${t.rest ? `<button class="btn btn-primary" data-act="goCash" data-id="${id}">${ic('cash', 16)}Encaisser des espèces</button>` : ''}</div></aside></div>`;
+}
+const VMAIL = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i, digits = x => String(x).replace(/\D/g, '');
+const fld = (id, label, val, err, type = 'text', extra = '') => `<div class="field"><label for="${id}">${label}</label><input class="input ${err ? 'is-error' : ''}" id="${id}" type="${type}" data-w="${id}" value="${esc(val == null ? '' : val)}" ${extra} ${err ? 'aria-invalid="true"' : ''}>${err ? `<span class="err">${ic('alert', 14)}${err}</span>` : ''}</div>`;
+const fsel = (id, label, list, val, err) => `<div class="field"><label for="${id}">${label}</label><select class="select" id="${id}" data-w="${id}">${opts(list, val)}</select>${err ? `<span class="err">${ic('alert', 14)}${err}</span>` : ''}</div>`;
+
+/* ===================== Inscription en 3 étapes (US-14, US-16, US-20) et modification (US-13) ===================== */
+let W = null; // brouillon en cours
+const newParent = payerFlag => ({ n: '', lien: 'Père', tel: '', mail: '', payer: payerFlag });
+function startEnroll() { W = { step: 1, err: {}, nom: '', pre: '', nais: '', sexe: 'F', c: CLASSES[0].name, par: [newParent(true)], opts: [] }; layer(vEnroll()); }
+function startEdit(id) { const s = stu(id); W = { edit: id, step: 1, err: {}, nom: s.nom, pre: s.pre, nais: s.nais, sexe: s.sexe, par: s.par.map(g => ({ ...g })) }; layer(vEnroll()); }
+const stepId = () => `<div class="grid2">${fld('w-nom', 'Nom', W.nom, W.err.nom)}${fld('w-pre', 'Prénoms', W.pre, W.err.pre)}</div><div class="grid2">${fld('w-nais', 'Date de naissance', W.nais, W.err.nais, 'date')}<div class="field"><span class="label">Sexe</span>${seg('sexe', W.sexe, [['F', 'Féminin'], ['M', 'Masculin']])}</div></div>`;
+const stepPar = () => `${W.par.map((g, i) => `<div class="group"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button type="button" class="choice" style="width:auto;padding:6px 12px" role="radio" aria-checked="${g.payer}" data-act="payer" data-i="${i}"><span class="rd"></span>Parent payeur</button>${W.par.length > 1 ? `<button type="button" class="btn btn-plain btn-sm" data-act="delPar" data-i="${i}">Retirer</button>` : ''}</div>
+  <div class="grid2">${fld(`w-par-${i}-n`, 'Nom complet', g.n, W.err[`n${i}`])}${fsel(`w-par-${i}-lien`, 'Lien', ['Père', 'Mère', 'Tuteur', 'Autre'].map(x => [x, x]), g.lien)}</div><div class="grid2">${fld(`w-par-${i}-tel`, 'Téléphone MoMo (+229)', g.tel, W.err[`tel${i}`], 'tel')}${fld(`w-par-${i}-mail`, 'E-mail', g.mail, W.err[`mail${i}`], 'email')}</div></div>`).join('')}<button type="button" class="btn btn-plain" style="align-self:flex-start" data-act="addPar">${ic('plus', 16)}Ajouter un parent</button>`;
+function stepFees() {
+  const level = levelOf(W.c), lines = feeLines(level, W.opts), optional = FEE_TYPES.filter(t => t.kind === 'general' && !t.mand && bareme(level, t.id)), P0 = W.par.find(g => g.payer);
+  return `<div class="field"><label for="w-c">Classe</label><select class="select" id="w-c" data-w="w-c">${CLASSES.filter(c => c.year === curYear().id).map(c => { const left = c.cap - inClass(c.name); return `<option value="${c.name}" ${c.name === W.c ? 'selected' : ''} ${left < 1 ? 'disabled' : ''}>${c.name} · ${left} place${left > 1 ? 's' : ''}</option>`; }).join('')}</select></div>
+    <div class="group"><h3 class="h-sm">Frais facultatifs · ${level}</h3>${optional.map(t => `<button type="button" class="choice" role="checkbox" aria-checked="${W.opts.includes(t.id)}" data-act="opt" data-id="${t.id}"><span class="chk" aria-checked="${W.opts.includes(t.id)}">${W.opts.includes(t.id) ? ic('check', 12, 3) : ''}</span><span class="grow">${t.name}</span><span class="amt num">${F(bareme(level, t.id))}</span></button>`).join('') || '<p class="hint">Aucun frais facultatif pour ce niveau.</p>'}</div>
+    <div class="group"><h3 class="h-sm">Récapitulatif avant confirmation</h3><div class="rows"><div><span class="k">Élève</span><span class="v">${esc(W.pre)} ${esc(W.nom)} · ${D(W.nais)}</span></div><div><span class="k">Classe</span><span class="v">${W.c}</span></div><div><span class="k">Parent payeur</span><span class="v">${esc(P0.n)}</span></div>${lines.map(x => `<div><span class="k">${x.l}${x.date ? ` · avant le ${D(x.date)}` : ''}</span><span class="v">${F(x.due)}</span></div>`).join('')}<div style="background:var(--canvas)"><b>Total dû</b><span class="v">${F(lines.reduce((a, x) => a + x.due, 0))}</span></div></div></div>`;
+}
+function vEnroll() {
+  if (W.done) { const s = stu(W.done); return `<div class="scrim mid" data-close><div class="modal" role="dialog" aria-modal="true" aria-labelledby="en-t"><div class="ov-h"><div><h2 id="en-t" class="t-title3">Inscription confirmée</h2><p class="t-sub muted">${s.n} · ${s.c} · <span class="mono">${s.mat}</span></p></div><button class="btn btn-icon" data-close aria-label="Fermer">${ic('x')}</button></div><div class="ov-b">${FeeStatementTable(s)}</div><div class="ov-f"><button class="btn btn-primary" data-close>Terminé</button></div></div></div>`; }
+  const names = ['Identité', 'Parents', 'Frais'], n = W.edit ? 2 : 3;
+  return `<div class="scrim mid" data-close><div class="modal" role="dialog" aria-modal="true" aria-labelledby="en-t"><div class="ov-h"><div style="display:flex;flex-direction:column;gap:14px;flex:1;min-width:0"><h2 id="en-t" class="t-title3">${W.edit ? 'Modifier l’élève' : 'Inscrire un élève'}</h2><div class="steps">${names.slice(0, n).map((l, i) => `${i ? '<span class="step-line"></span>' : ''}<span class="step ${W.step === i + 1 ? 'on' : W.step > i + 1 ? 'done' : ''}"><i>${W.step > i + 1 ? ic('check', 12, 2.5) : i + 1}</i>${l}</span>`).join('')}</div></div><button class="btn btn-icon" data-close aria-label="Fermer">${ic('x')}</button></div>
+    <div class="ov-b">${[stepId, stepPar, stepFees][W.step - 1]()}</div><div class="ov-f">${W.step > 1 ? `<button class="btn btn-secondary sp" data-act="wBack">Retour</button>` : ''}<button class="btn btn-primary" data-act="wNext">${W.step < n ? 'Continuer' : W.edit ? 'Enregistrer' : 'Confirmer l’inscription'}</button></div></div></div>`;
+}
+function wNext() {
+  const e = W.err = {};
+  if (W.step === 1) { if (!W.nom.trim()) e.nom = 'Le nom est obligatoire.'; if (!W.pre.trim()) e.pre = 'Le prénom est obligatoire.'; if (!W.nais || W.nais >= TODAY) e.nais = 'Date de naissance invalide.'; }
+  if (W.step === 2) W.par.forEach((g, i) => { if (!g.n.trim()) e[`n${i}`] = 'Le nom est obligatoire.'; if (digits(g.tel).length !== 10) e[`tel${i}`] = '10 chiffres attendus.'; if (!VMAIL.test(g.mail.trim())) e[`mail${i}`] = 'E-mail invalide.'; });
+  if (!Object.keys(e).length) {
+    if (W.edit && W.step === 2) { const s = stu(W.edit); Object.assign(s, { nom: W.nom.trim(), pre: W.pre.trim(), n: `${W.pre.trim()} ${W.nom.trim()}`, nais: W.nais, sexe: W.sexe, par: W.par }); closeLayer(); render(false); return toast('Élève modifié'); }
+    if (W.step === 3) { const s = addStudent({ nom: W.nom.trim(), pre: W.pre.trim(), nais: W.nais, sexe: W.sexe, c: W.c, opts: W.opts, par: W.par }); settle(s); W.done = s.id; render(false); } else W.step++;
+  }
+  layer(vEnroll());
+}
+
+/* ===================== Encaissement espèces (US-25, US-32) ===================== */
+const C = { sid: '', amt: '', err: '', done: null };
+function receipt(p) {
+  const s = stu(p.sid);
+  return `<div class="m-card" style="box-shadow:inset 0 0 0 1px var(--line)"><div class="m-row"><span class="mark">LF</span><div><b style="font-weight:600">${SCHOOL.name}</b><p class="t-foot muted">Reçu n° <span class="mono">${p.rec}</span></p></div></div><div class="center" style="gap:2px"><p class="t-foot muted">Montant reçu</p><p class="m-big">${F(p.amt)}</p></div><div class="rows"><div><span class="k">Élève</span><span class="v">${s.n} · ${s.c}</span></div><div><span class="k">Mode</span><span class="v">${OP[p.m]}</span></div><div><span class="k">Date</span><span class="v">${DT(p.at)}</span></div>${(p.alloc || []).map(o => `<div><span class="k">${o.x.l}</span><span class="v">${F(o.a)}</span></div>`).join('')}</div></div>`;
+}
+function vEncaissement() {
+  const s = C.sid && stu(C.sid), t = s && totals(s), v = Number(digits(C.amt));
+  const form = C.done ? `<section class="card" style="max-width:560px"><div class="card-b" style="display:flex;flex-direction:column;gap:16px;padding-top:20px"><div class="notice n-ok">${ic('checkCircle', 16)}<div class="tx">Paiement enregistré.</div></div>${receipt(C.done)}<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn btn-secondary" data-act="cashNew">Nouvel encaissement</button><button class="btn btn-primary" data-act="toast" data-msg="Reçu ${C.done.rec} (PDF) envoyé à l’impression">${ic('receipt', 16)}Imprimer le reçu</button></div></div></section>`
+    : `<form class="card" data-submit="cash" novalidate style="max-width:560px"><div class="card-b" style="display:flex;flex-direction:column;gap:16px;padding-top:20px">
+      <div class="field"><label for="c-sid">Élève</label><select class="select" id="c-sid" data-c="sid"><option value="">Choisir un élève</option>${opts([...STUDENTS].filter(x => totals(x).rest > 0).sort((a, b) => a.nom.localeCompare(b.nom)).map(x => [x.id, `${x.nom} ${x.pre} · ${x.mat} · ${x.c}`]), C.sid)}</select></div>
+      ${s ? `<div class="field"><label for="c-amt">Montant reçu</label><div class="affix"><input id="c-amt" data-c="amt" inputmode="numeric" value="${esc(C.amt)}"><span>FCFA</span></div>${C.err ? `<span class="err">${ic('alert', 14)}${C.err}</span>` : `<span class="hint">Solde : ${F(t.rest)}</span>`}</div>
+      ${v > 0 && v <= t.rest ? `<div class="group"><h3 class="h-sm">Répartition automatique</h3><div class="rows">${spread(s.lines, v).map(o => `<div><span class="k">${o.x.l}</span><span class="v">${F(o.a)}</span></div>`).join('')}</div></div>` : ''}` : ''}
+      <button class="btn btn-primary" style="align-self:flex-end" ${s ? '' : 'disabled'}>Enregistrer le paiement</button></div></form>`;
+  return shell(`${pageHead('Encaissement', 'Paiement en espèces au guichet')}${form}`);
+}
+function submitCash() {
+  const s = stu(C.sid), v = Number(digits(C.amt)), rest = totals(s).rest;
+  C.err = !v ? 'Saisissez le montant reçu.' : v > rest ? `Le montant dépasse le solde restant (${F(rest)}).` : '';
+  if (!C.err) { const p = pay(s, v, TODAY + 'T11:20', 'cash', { rec: nextRec(), by: ROLES[S.role].name }); settle(s); C.done = p; tellPaid(p); }
+  render(false);
+}
+// US-29 : e-mail et notification in-app au parent
+function tellPaid(p) { const s = stu(p.sid); log(payer(s), `Paiement réussi · reçu ${p.rec}`, p.at); NLOG.sort((a, b) => b.at.localeCompare(a.at)); if (isMawuli(s)) notify('guardian', { t: 'Paiement réussi', s: `${s.pre} · ${F(p.amt)} · reçu ${p.rec}`, i: 'checkCircle', tone: 'it-ok' }); }
+
+/* ===================== Paiements (US-35, US-36) ===================== */
+function vTransactions() {
+  const f0 = S.tx, q = f0.q.toLowerCase(), list = PAY.filter(p => { const s = stu(p.sid); return (!q || `${s.n} ${s.nom} ${s.pre}`.toLowerCase().includes(q)) && (!f0.cls || s.c === f0.cls) && (!f0.st || p.st === f0.st) && (!f0.m || p.m === f0.m) && (!f0.per || p.at.startsWith(f0.per)); }).sort((a, b) => b.at.localeCompare(a.at)), p = paged(list, 'tx');
+  return shell(`${pageHead('Paiements', 'Paiements MoMo et espèces', allowed('impayes') ? xls('paiements', list.length) : '')}
+    <section class="card"><div class="toolbar">${search('tx.q', 'Nom de l’élève', f0.q)}${filt('tx.cls', 'Classe', clsList(), f0.cls)}${filt('tx.st', 'Statut', [['', 'Tous les statuts'], ...Object.entries(PST).map(([k, v]) => [k, v[0]])], f0.st)}${filt('tx.m', 'Mode', [['', 'Tous les modes'], ...Object.entries(OP)], f0.m)}${filt('tx.per', 'Période', [['', 'Toute la période'], ...months().map(k => [k, monthName(k)])], f0.per)}</div>
+    ${table(['Date', 'Élève', 'Mode', '>Montant', 'Statut', 'Reçu'], p.rows.map(x => { const s = stu(x.sid); return `<tr><td class="num">${DT(x.at)}</td><td><div class="cell-2"><span>${s.n}</span><small>${s.c}</small></div></td><td>${opChip(x.m)}</td><td class="r amt">${F(x.amt)}</td><td><div class="cell-2"><span>${badge(PST[x.st])}</span>${x.why ? `<small>${x.why}</small>` : ''}</div></td><td>${x.rec ? `<button class="btn btn-plain btn-sm" data-act="receipt" data-id="${x.id}">${x.rec}</button>` : '—'}</td></tr>`; }), 'Aucun paiement pour ces filtres.')}${p.foot}</section>`);
+}
+const vReceipt = id => { const p = PAY.find(x => x.id === Number(id)); return `<div class="scrim mid" data-close><div class="modal sm" role="dialog" aria-modal="true" aria-labelledby="rc-t"><div class="ov-h"><h2 id="rc-t" class="t-title3">Reçu ${p.rec}</h2><button class="btn btn-icon" data-close aria-label="Fermer">${ic('x')}</button></div><div class="ov-b">${receipt(p)}</div><div class="ov-f"><button class="btn btn-primary" data-act="toast" data-msg="Reçu ${p.rec} (PDF) téléchargé">${ic('download', 16)}Télécharger le PDF</button></div></div></div>`; };
+
+/* ===================== Impayés (US-24, US-35, US-36) ===================== */
+function vImpayes() {
+  const f0 = S.imp, q = f0.q.toLowerCase(), rows = STUDENTS.map(s => ({ s, l: lateLines(s).filter(x => (!f0.per || x.date.startsWith(f0.per)) && (!f0.st || (f0.st === 'partial') === (x.paid > 0))) })).filter(r => r.l.length && (!f0.cls || r.s.c === f0.cls) && (!q || `${r.s.n} ${r.s.nom} ${r.s.pre}`.toLowerCase().includes(q)));
+  const sum = rows.reduce((a, r) => a + r.l.reduce((b, x) => b + x.due - x.paid, 0), 0), p = paged(rows, 'imp');
+  return shell(`${pageHead('Impayés', `${rows.length} élève${rows.length > 1 ? 's' : ''} · ${F(sum)} en retard`, xls('impayes', rows.length))}
+    <section class="card"><div class="toolbar">${search('imp.q', 'Nom de l’élève', f0.q)}${filt('imp.cls', 'Classe', clsList(), f0.cls)}${filt('imp.st', 'Statut', [['', 'Tous les retards'], ['none', 'Rien payé sur la ligne'], ['partial', 'Ligne payée en partie']], f0.st)}${filt('imp.per', 'Période', [['', 'Toutes les échéances'], ...[...new Set(STUDENTS.flatMap(s => s.lines.map(x => x.date)).filter(d => d && d < TODAY).map(d => d.slice(0, 7)))].map(k => [k, monthName(k)])], f0.per)}</div>
+    ${table(['Élève', 'Parent payeur', 'Lignes en retard', '>Montant', 'Retard'], p.rows.map(({ s, l }) => `<tr class="click" data-act="student" data-id="${s.id}" tabindex="0"><td><div class="cell-2"><span style="font-weight:500">${s.n}</span><small>${s.c}</small></div></td><td><div class="cell-2"><span>${payer(s).n}</span><small>+229 ${payer(s).tel}</small></div></td><td style="white-space:normal">${l.map(x => x.l).join(', ')}</td><td class="r amt">${F(l.reduce((a, x) => a + x.due - x.paid, 0))}</td><td>${badge([`${days(l[0].date)} jours`, 'b-danger'])}</td></tr>`), 'Aucun impayé pour ces filtres.')}${p.foot}</section>`);
+}
+
+/* ===================== Remboursements (US-26, US-32) ===================== */
+const R = { rej: false, txt: '', err: '', f: null };
+const refundable = p => net(p) - REFUNDS.filter(x => x.p === p && (x.st === 'requested' || x.st === 'approved')).reduce((a, x) => a + x.amt, 0);
+function vRefunds() {
+  const rows = REFUNDS.filter(x => S.rf === 'all' || x.st === S.rf);
+  return shell(`${pageHead('Remboursements', 'Demandé → approuvé ou refusé → traité', `<button class="btn btn-primary" data-act="newRefund">${ic('plus', 16)}Demander un remboursement</button>`)}
+    <section class="card"><div class="toolbar">${seg('rf', S.rf, [['all', 'Tous'], ...Object.entries(RST).map(([k, v]) => [k, v[0], REFUNDS.filter(x => x.st === k).length])])}</div>
+    ${table(['Date', 'Élève', 'Motif', 'Demandé par', '>Montant', 'Statut'], rows.map(x => { const s = stu(x.p.sid); return `<tr class="click" data-act="refund" data-id="${x.id}" tabindex="0"><td class="num">${D(x.at)}</td><td><div class="cell-2"><span>${s.n}</span><small>${payer(s).n}</small></div></td><td style="white-space:normal">${esc(x.why)}</td><td>${x.by}</td><td class="r amt">${F(x.amt)}</td><td>${badge(RST[x.st])}</td></tr>`; }), 'Aucun remboursement dans cette catégorie.')}</section>`);
+}
+function vRefund(id) {
+  const x = REFUNDS.find(z => z.id === Number(id)), s = stu(x.p.sid), own = x.by === ROLES[S.role].name; let foot = '', info = '';
+  if (x.st === 'requested' && S.role === 'admin' && own) info = `<div class="notice n-info">${ic('info', 16)}<div class="tx">Vous avez fait cette demande : une autre personne doit l’approuver ou la refuser.</div></div>`;
+  else if (x.st === 'requested' && S.role === 'admin') foot = R.rej ? `<div style="width:100%;display:flex;flex-direction:column;gap:10px"><div class="field"><label for="r-txt">Motif du refus</label><textarea class="input ${R.err ? 'is-error' : ''}" id="r-txt" data-r="txt" rows="3" style="height:auto;padding:10px 12px">${esc(R.txt)}</textarea>${R.err ? `<span class="err">${ic('alert', 14)}${R.err}</span>` : ''}</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-secondary" data-act="rejOff" data-id="${id}">Annuler</button><button class="btn btn-danger" data-act="reject" data-id="${id}">Confirmer le refus</button></div></div>` : `<button class="btn btn-danger" data-act="rejOn" data-id="${id}">Refuser</button><button class="btn btn-primary" data-act="approve" data-id="${id}">Approuver</button>`;
+  else if (x.st === 'requested') info = `<div class="notice n-info">${ic('clock', 16)}<div class="tx">En attente de la décision d’un administrateur.</div></div>`;
+  else if (x.st === 'approved') foot = `<button class="btn btn-primary" data-act="process" data-id="${id}">Marquer comme traité</button>`;
+  return `<div class="scrim" data-close><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="rf-t"><div class="ov-h"><h2 id="rf-t" class="t-title3">Remboursement</h2><button class="btn btn-icon" data-close aria-label="Fermer">${ic('x')}</button></div>
+    <div class="ov-b"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="t-title1 num">${F(x.amt)}</span>${badge(RST[x.st])}</div>${info}<div class="rows"><div><span class="k">Élève</span><span class="v">${s.n} · ${s.c}</span></div><div><span class="k">Paiement</span><span class="v">${F(x.p.amt)} · ${OP[x.p.m]} · ${D(x.p.at)}</span></div><div><span class="k">Motif</span><span class="v">${esc(x.why)}</span></div><div><span class="k">Demandé par</span><span class="v">${x.by}</span></div>${x.dec ? `<div><span class="k">${x.st === 'rejected' ? 'Refusé' : 'Approuvé'} par</span><span class="v">${x.dec}</span></div>` : ''}${x.rej ? `<div><span class="k">Motif du refus</span><span class="v">${esc(x.rej)}</span></div>` : ''}</div></div>${foot ? `<div class="ov-f">${foot}</div>` : ''}</aside></div>`;
+}
+function vNewRefund() {
+  const F0 = R.f, list = PAY.filter(p => refundable(p) > 0).sort((a, b) => b.at.localeCompare(a.at)), p = PAY.find(x => x.id === Number(F0.pid));
+  return `<div class="scrim mid" data-close><form class="modal" role="dialog" aria-modal="true" aria-labelledby="nr-t" data-submit="refund" novalidate><div class="ov-h"><h2 id="nr-t" class="t-title3">Demander un remboursement</h2><button type="button" class="btn btn-icon" data-close aria-label="Fermer">${ic('x')}</button></div>
+    <div class="ov-b"><div class="field"><label for="r-pid">Paiement</label><select class="select" id="r-pid" data-rf="pid"><option value="">Choisir un paiement</option>${opts(list.map(x => [x.id, `${stu(x.sid).n} · ${F(x.amt)} · ${D(x.at)}`]), F0.pid)}</select>${F0.err.pid ? `<span class="err">${ic('alert', 14)}${F0.err.pid}</span>` : ''}</div>
+    <div class="field"><label for="r-amt">Montant</label><div class="affix"><input id="r-amt" data-rf="amt" inputmode="numeric" value="${esc(F0.amt)}"><span>FCFA</span></div>${F0.err.amt ? `<span class="err">${ic('alert', 14)}${F0.err.amt}</span>` : p ? `<span class="hint">Plafond : ${F(refundable(p))}</span>` : ''}</div>
+    <div class="field"><label for="r-why">Motif</label><textarea class="input" id="r-why" data-rf="why" rows="3" style="height:auto;padding:10px 12px">${esc(F0.why)}</textarea>${F0.err.why ? `<span class="err">${ic('alert', 14)}${F0.err.why}</span>` : ''}</div></div><div class="ov-f"><button type="button" class="btn btn-secondary" data-close>Annuler</button><button class="btn btn-primary">Envoyer la demande</button></div></form></div>`;
+}
+function submitRefund() {
+  const F0 = R.f, p = PAY.find(x => x.id === Number(F0.pid)), v = Number(digits(F0.amt)), e = F0.err = {};
+  if (!p) e.pid = 'Choisissez un paiement.'; if (!v) e.amt = 'Saisissez un montant.'; else if (p && v > refundable(p)) e.amt = `Le montant dépasse le plafond (${F(refundable(p))}).`; if (!F0.why.trim()) e.why = 'Le motif est obligatoire.';
+  if (Object.keys(e).length) return layer(vNewRefund());
+  REFUNDS.unshift({ id: Math.max(...REFUNDS.map(x => x.id)) + 1, p, amt: v, why: F0.why.trim(), by: ROLES[S.role].name, at: TODAY, st: 'requested' });
+  if (S.role !== 'admin') notify('admin', { t: 'Remboursement à valider', s: `${stu(p.sid).n} · ${F(v)}`, i: 'refund', tone: 'it-warn' });
+  S.rf = 'all'; closeLayer(); render(false); toast('Demande envoyée');
+}
+function decide(id, st) {
+  const x = REFUNDS.find(z => z.id === Number(id)), s = stu(x.p.sid);
+  if (st === 'processed') { x.p.back = (x.p.back || 0) + x.amt; if (x.p.back >= x.p.amt) x.p.st = 'refunded'; settle(s); log(payer(s), `Remboursement traité · ${F(x.amt)}`, TODAY + 'T11:40'); NLOG.sort((a, b) => b.at.localeCompare(a.at)); if (isMawuli(s)) notify('guardian', { t: 'Remboursement traité', s: `${s.pre} · ${F(x.amt)}`, i: 'refund', tone: 'it-ok' }); }
+  else { x.dec = ROLES[S.role].name; if (st === 'rejected') x.rej = R.txt.trim(); notify('accountant', { t: st === 'approved' ? 'Remboursement approuvé' : 'Remboursement refusé', s: `${s.n} · ${F(x.amt)}`, i: 'refund', tone: 'it-accent' }); }
+  x.st = st; Object.assign(R, { rej: false, txt: '', err: '' }); closeLayer(); render(false); toast(`Remboursement ${RST[st][0].toLowerCase()}`);
+}
+
+/* ===================== Notifications envoyées (US-39) ===================== */
+function vNotifLog() {
+  const n = S.nl, q = n.q.toLowerCase(), list = NLOG.filter(x => (!q || (x.to + ' ' + x.mail).toLowerCase().includes(q)) && (!n.ch || x.ch === n.ch) && (!n.res || (n.res === 'ok') === x.ok) && (!n.day || x.at.startsWith(n.day))), p = paged(list, 'nl');
+  return shell(`${pageHead('Notifications envoyées', 'Historique des envois aux familles')}<section class="card"><div class="toolbar">${search('nl.q', 'Destinataire', n.q)}${filt('nl.ch', 'Canal', [['', 'Tous les canaux'], ['E-mail', 'E-mail'], ['In-app', 'In-app']], n.ch)}${filt('nl.res', 'Résultat', [['', 'Tous les résultats'], ['ok', 'Envoyé'], ['ko', 'Échec']], n.res)}<input class="input" type="date" style="width:auto;height:36px" id="f-nl-day" data-f="nl.day" value="${n.day}" aria-label="Date"></div>
+    ${table(['Date', 'Destinataire', 'Canal', 'Message', 'Résultat'], p.rows.map(x => `<tr><td class="num">${DT(x.at)}</td><td><div class="cell-2"><span>${esc(x.to)}</span>${x.ch === 'E-mail' ? `<small>${esc(x.mail)}</small>` : ''}</div></td><td>${x.ch}</td><td>${x.what}</td><td><div class="cell-2"><span>${badge(x.ok ? ['Envoyé', 'b-ok'] : ['Échec', 'b-danger'])}</span>${x.ok ? '' : `<small>${x.err}</small>`}</div></td></tr>`), 'Aucun envoi pour ces filtres.')}${p.foot}</section>`);
+}
+
+/* ===================== Paramètres (US-12, US-19) ===================== */
+const yName = id => (YEARS.find(y => y.id === Number(id)) || {}).name || '—';
+const SETS = {
+  years: { tab: 'Années', add: 'Ajouter une année', list: YEARS, heads: ['Année', 'Début', 'Fin', 'État'], row: y => [y.name, D(y.start), D(y.end), y.cur ? badge(['En cours', 'b-ok']) : ''], blank: () => ({ name: '', start: '', end: '', cur: 'non' }), form: v => `${fld('p-name', 'Nom', v.name, v.err.name, 'text', 'placeholder="2027–2028"')}<div class="grid2">${fld('p-start', 'Début', v.start, v.err.start, 'date')}${fld('p-end', 'Fin', v.end, v.err.end, 'date')}</div>${fsel('p-cur', 'Année en cours', [['non', 'Non'], ['oui', 'Oui']], v.cur)}`,
+    open: y => ({ ...y, cur: y.cur ? 'oui' : 'non' }), check: (v, e) => { if (!v.name.trim()) e.name = 'Le nom est obligatoire.'; else if (YEARS.some(y => y.id !== v.id && y.name === v.name.trim())) e.name = 'Cette année existe déjà.'; if (!v.start) e.start = 'Date obligatoire.'; if (!v.end) e.end = 'Date obligatoire.'; else if (v.start && v.end <= v.start) e.end = 'La fin doit suivre le début.'; },
+    val: v => ({ name: v.name.trim(), start: v.start, end: v.end, cur: v.cur === 'oui' }), after: x => { if (x.cur) YEARS.forEach(y => { y.cur = y === x; }); else if (!YEARS.some(y => y.cur)) YEARS[0].cur = true; }, block: y => y.id === 1 ? 'des inscriptions existent pour cette année' : y.cur ? 'c’est l’année en cours' : '' },
+  classes: { tab: 'Classes', add: 'Ajouter une classe', list: CLASSES, heads: ['Classe', 'Niveau', 'Année', '>Inscrits', '>Capacité'], row: c => [c.name, c.level, yName(c.year), inClass(c.name), c.cap], blank: () => ({ name: '', level: LEVELS[0], cap: '', year: 1 }), form: v => `<div class="grid2">${fld('p-name', 'Nom', v.name, v.err.name)}${fsel('p-level', 'Niveau', LEVELS.map(x => [x, x]), v.level)}</div><div class="grid2">${fld('p-cap', 'Capacité', v.cap, v.err.cap, 'text', 'inputmode="numeric"')}${fsel('p-year', 'Année', YEARS.map(y => [y.id, y.name]), v.year)}</div>`,
+    check: (v, e) => { if (!v.name.trim()) e.name = 'Le nom est obligatoire.'; else if (CLASSES.some(c => c.id !== v.id && c.name === v.name.trim() && c.year === Number(v.year))) e.name = 'Cette classe existe déjà.'; const n = Number(digits(v.cap)); if (n < 1) e.cap = 'La capacité doit être d’au moins 1.'; else if (v.id && n < inClass(CLASSES.find(c => c.id === v.id).name)) e.cap = 'Inférieure au nombre d’inscrits.'; },
+    val: v => ({ name: v.name.trim(), level: v.level, cap: Number(digits(v.cap)), year: Number(v.year) }), before: (o, n) => STUDENTS.filter(s => s.c === o.name).forEach(s => { s.c = n.name; }), block: c => inClass(c.name) ? 'des élèves y sont inscrits' : '' },
+  types: { tab: 'Frais', add: 'Ajouter un type de frais', list: FEE_TYPES, heads: ['Type de frais', 'Nature', 'Caractère'], row: t => [t.name, KINDS[t.kind], badge(t.mand ? ['Obligatoire', 'b-info'] : ['Facultatif', 'b-neutral'])], blank: () => ({ name: '', kind: 'general', mand: 'oui' }), form: v => `${fld('p-name', 'Nom', v.name, v.err.name)}<div class="grid2">${fsel('p-kind', 'Nature', Object.entries(KINDS), v.kind)}${fsel('p-mand', 'Caractère', [['oui', 'Obligatoire'], ['non', 'Facultatif']], v.mand, v.err.mand)}</div>`,
+    open: t => ({ ...t, mand: t.mand ? 'oui' : 'non' }), check: (v, e) => { if (!v.name.trim()) e.name = 'Le nom est obligatoire.'; else if (FEE_TYPES.some(t => t.id !== v.id && t.name.toLowerCase() === v.name.trim().toLowerCase())) e.name = 'Ce type existe déjà.'; if (v.kind !== 'general' && v.mand === 'non') e.mand = 'Seul un frais général peut être facultatif.'; },
+    val: v => ({ name: v.name.trim(), kind: v.kind, mand: v.mand === 'oui' }), block: t => STUDENTS.some(s => s.lines.some(x => x.type === t.id)) ? 'ce frais a déjà été facturé' : '' },
+  baremes: { tab: 'Barèmes', add: 'Ajouter un barème', list: BAREMES, heads: ['Niveau', 'Type de frais', 'Année', '>Montant'], row: b => [b.level, (typeOf(b.type) || { name: '—' }).name, yName(b.year), F(b.amount)], blank: () => ({ level: LEVELS[0], type: FEE_TYPES[0].id, year: 1, amount: '' }), form: v => `<div class="grid2">${fsel('p-level', 'Niveau', LEVELS.map(x => [x, x]), v.level, v.err.level)}${fsel('p-type', 'Type de frais', FEE_TYPES.map(t => [t.id, t.name]), v.type)}</div><div class="grid2">${fsel('p-year', 'Année', YEARS.map(y => [y.id, y.name]), v.year)}${fld('p-amount', 'Montant (FCFA)', v.amount, v.err.amount, 'text', 'inputmode="numeric"')}</div>`,
+    check: (v, e) => { if (BAREMES.some(b => b.id !== v.id && b.level === v.level && b.type === Number(v.type) && b.year === Number(v.year))) e.level = 'Un barème existe déjà pour ce niveau, ce type et cette année.'; if (!Number(digits(v.amount))) e.amount = 'Saisissez un montant entier.'; },
+    val: v => ({ level: v.level, type: Number(v.type), year: Number(v.year), amount: Number(digits(v.amount)) }), block: () => '', note: 'Une modification n’a pas d’effet sur les inscriptions déjà confirmées.' },
+  plans: { tab: 'Tranches', add: 'Ajouter un plan', list: PLANS, heads: ['Niveau', 'Année', 'Plan de tranches', '>Total'], row: p => [p.level, yName(p.year), p.inst.map(i => `${i.p} % avant le ${D(i.d)}`).join('<br>'), `${p.inst.reduce((a, i) => a + i.p, 0)} %`], blank: () => ({ level: LEVELS[0], year: 1, inst: [{ p: 100, d: '' }] }), open: p => ({ ...p, inst: p.inst.map(i => ({ ...i })) }),
+    form: v => { const sum = v.inst.reduce((a, i) => a + (Number(i.p) || 0), 0); return `<div class="grid2">${fsel('p-level', 'Niveau', LEVELS.map(x => [x, x]), v.level, v.err.level)}${fsel('p-year', 'Année', YEARS.map(y => [y.id, y.name]), v.year)}</div>${v.inst.map((i, k) => `<div class="inst">${fld(`p-inst-${k}-p`, `Tranche ${k + 1} (%)`, i.p, v.err['p' + k], 'text', 'inputmode="numeric"')}${fld(`p-inst-${k}-d`, 'Date limite', i.d, v.err['d' + k], 'date')}${v.inst.length > 1 ? `<button type="button" class="btn btn-icon" data-act="delInst" data-i="${k}" aria-label="Retirer la tranche ${k + 1}">${ic('x', 16)}</button>` : ''}</div>`).join('')}<button type="button" class="btn btn-plain" style="align-self:flex-start" data-act="addInst">${ic('plus', 16)}Ajouter une tranche</button><div class="notice ${sum === 100 ? 'n-ok' : 'n-danger'}">${ic(sum === 100 ? 'checkCircle' : 'alert', 16)}<div>Somme des pourcentages : ${sum} %${sum === 100 ? '' : '. Elle doit valoir 100 %.'}</div></div>`; },
+    check: (v, e) => { if (PLANS.some(p => p.id !== v.id && p.level === v.level && p.year === Number(v.year))) e.level = 'Un plan existe déjà pour ce niveau et cette année.'; v.inst.forEach((i, k) => { if (!(Number(i.p) > 0)) e['p' + k] = 'Pourcentage obligatoire.'; if (!i.d) e['d' + k] = 'Date obligatoire.'; else if (k && v.inst[k - 1].d && i.d <= v.inst[k - 1].d) e['d' + k] = 'Doit suivre la tranche précédente.'; }); if (v.inst.reduce((a, i) => a + (Number(i.p) || 0), 0) !== 100) e.sum = 1; },
+    val: v => ({ level: v.level, year: Number(v.year), inst: v.inst.map(i => ({ p: Number(i.p), d: i.d })) }), block: () => '', note: 'Une modification n’a pas d’effet sur les inscriptions déjà confirmées.' },
+};
+let PF = null; // formulaire de paramétrage ouvert
+function vParametres() {
+  const k = SETS[S.set];
+  return shell(`${pageHead('Paramètres', 'Années, classes, frais, barèmes et tranches', `<button class="btn btn-primary" data-act="pNew">${ic('plus', 16)}${k.add}</button>`)}${seg('set', S.set, Object.entries(SETS).map(([id, x]) => [id, x.tab, x.list.length]))}${k.note ? `<div class="notice n-info">${ic('info', 16)}<div class="tx">${k.note}</div></div>` : ''}
+    <section class="card">${table([...k.heads, '>'], k.list.map(x => `<tr>${k.row(x).map((c, i) => `<td ${k.heads[i][0] === '>' ? 'class="r amt"' : i ? '' : 'style="font-weight:500"'}>${c}</td>`).join('')}<td class="r"><button class="btn btn-plain btn-sm" data-act="pEdit" data-id="${x.id}">Modifier</button><button class="btn btn-plain btn-sm" style="color:var(--danger)" data-act="pDel" data-id="${x.id}">Supprimer</button></td></tr>`), 'Aucun élément.')}</section>`);
+}
+const vForm = () => `<div class="scrim mid" data-close><form class="modal" role="dialog" aria-modal="true" aria-labelledby="pf-t" data-submit="param" novalidate><div class="ov-h"><h2 id="pf-t" class="t-title3">${PF.id ? 'Modifier' : SETS[S.set].add}</h2><button type="button" class="btn btn-icon" data-close aria-label="Fermer">${ic('x')}</button></div><div class="ov-b">${SETS[S.set].form(PF)}</div><div class="ov-f"><button type="button" class="btn btn-secondary" data-close>Annuler</button><button class="btn btn-primary">Enregistrer</button></div></form></div>`;
+function submitParam() {
+  const k = SETS[S.set], e = {}; k.check(PF, e); PF.err = e; if (Object.keys(e).length) return layer(vForm());
+  const v = k.val(PF); let x = k.list.find(o => o.id === PF.id);
+  if (x) { if (k.before) k.before(x, v); Object.assign(x, v); } else { x = { id: Math.max(0, ...k.list.map(o => o.id)) + 1, ...v }; k.list.push(x); }
+  if (k.after) k.after(x); closeLayer(); render(false); toast('Enregistré');
+}
+function delParam(id) { const k = SETS[S.set], i = k.list.findIndex(o => o.id === Number(id)), why = k.block(k.list[i]); if (why) return toast(`Suppression impossible : ${why}`, true); k.list.splice(i, 1); render(false); toast('Supprimé'); }
+
+/* ===================== Connexion (US-03, US-08) ===================== */
+const LG = { mail: '', tries: 0, until: 0, err: {} };
+function vLogin() {
+  const e = LG.err, blocked = Date.now() < LG.until;
+  return `<div class="login"><form class="card" data-submit="login" novalidate><div style="display:flex;flex-direction:column;gap:14px;align-items:flex-start"><span class="mark" style="width:44px;height:44px;border-radius:12px;font-size:15px">LF</span><div><h1 class="t-title2">Connexion</h1><p class="muted">${SCHOOL.name}</p></div></div>
+    ${e.form ? `<div class="notice n-danger" role="alert">${ic('alert', 16)}<div class="tx">${e.form}</div></div>` : ''}
+    <div class="field"><label for="lg-mail">Adresse e-mail</label><input class="input ${e.mail ? 'is-error' : ''}" id="lg-mail" type="email" autocomplete="username" value="${esc(LG.mail)}">${e.mail ? `<span class="err">${ic('alert', 14)}${e.mail}</span>` : ''}</div>
+    <div class="field"><label for="lg-pw">Mot de passe</label><input class="input ${e.pw ? 'is-error' : ''}" id="lg-pw" type="password" autocomplete="current-password">${e.pw ? `<span class="err">${ic('alert', 14)}${e.pw}</span>` : ''}</div>
+    <button class="btn btn-primary btn-lg btn-block" ${blocked ? 'disabled' : ''}>Se connecter</button>
+    <div class="sim"><p>Prototype · comptes de démo</p><span class="t-foot muted" style="text-align:center;overflow-wrap:anywhere">${[...Object.values(ROLES).map(r => r.mail), PARENT_MAIL].join('<br>')}<br>Mot de passe : flamboyants-demo</span></div></form></div>`;
+}
+function submitLogin() {
+  const mail = document.getElementById('lg-mail').value.trim().toLowerCase(), pw = document.getElementById('lg-pw').value, e = LG.err = {}; LG.mail = mail;
+  if (Date.now() < LG.until) return render(false);
+  if (!VMAIL.test(mail)) e.mail = 'Saisissez une adresse e-mail valide.'; if (!pw) e.pw = 'Saisissez votre mot de passe.';
+  if (Object.keys(e).length) return render(false);
+  const role = Object.keys(ROLES).find(r => ROLES[r].mail === mail), ok = pw === 'flamboyants-demo' && (role || mail === PARENT_MAIL);
+  if (!ok) { LG.tries++; if (LG.tries >= 5) { LG.until = Date.now() + 60000; LG.tries = 0; e.form = 'Trop d’essais. Réessayez dans 1 minute.'; setTimeout(() => { LG.err = {}; if (route() === 'login') render(false); }, 60000); } else e.form = 'E-mail ou mot de passe incorrect.'; return render(false); }
+  Object.assign(LG, { tries: 0, err: {} });
+  if (role) { S.role = role; location.hash = ROLES[role].home; } else location.hash = 'parent';
+}
+/* ===================== Espace Parent, mobile (US-30, US-31, US-41, US-42) ===================== */
+const PS = { tab: 'home', child: null, sheet: null, rec: null, timer: null, left: 120, pay: null };
+const kids = () => STUDENTS.filter(isMawuli);
+const myPays = () => PAY.filter(p => isMawuli(stu(p.sid))).sort((a, b) => b.at.localeCompare(a.at));
+
+function mHome() {
+  const n = unread('guardian');
+  return `<div class="m-head"><h1 class="t-title1">Mes enfants</h1><div style="display:flex;gap:4px"><button class="btn btn-icon bell" style="width:44px;height:44px" data-pact="notifs" aria-label="Notifications, ${n} non lues">${ic('bell', 22)}${n ? `<span class="bell-n">${n}</span>` : ''}</button><button class="btn btn-icon" style="width:44px;height:44px" data-pact="logout" aria-label="Se déconnecter">${ic('logout', 20)}</button></div></div>
+    ${kids().map(s => { const t = totals(s); return `<button class="m-card" style="border:0;text-align:left;width:100%" data-pact="child" data-id="${s.id}"><div class="m-row"><span class="av" style="width:44px;height:44px;font-size:14px">${initials(s.n)}</span><div style="flex:1;min-width:0"><b style="font-weight:600;font-size:17px">${s.n}</b><p class="t-sub muted">${s.c} · <span class="mono">${s.mat}</span></p></div>${stuBadge(s)}</div><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><p class="t-foot muted">Reste à payer</p><p class="t-title3 num">${F(t.rest)}</p></div><span class="chev">${ic('chevR', 18)}</span></div></button>`; }).join('')}`;
+}
+/* Relevé par enfant : une ligne par frais, badge de statut, solde total (US-21) */
+function mChild(id) {
+  const s = stu(id), t = totals(s);
+  return `<div class="m-head" style="padding-top:0"><button class="btn btn-plain" style="padding:0;height:44px" data-pact="back">${ic('chevL', 20)}Mes enfants</button></div><div style="padding:0 4px"><h1 class="t-title1">${s.n}</h1><p class="muted">${s.c} · <span class="mono">${s.mat}</span></p></div>
+    <div class="m-card"><p class="t-sub muted">Solde total</p><p class="m-big">${F(t.rest)}</p>${t.rest ? `<button class="btn btn-primary btn-lg btn-block" data-pact="pay" data-id="${id}">Payer par MoMo</button>` : badge(LST.paid)}</div>
+    <p class="m-sec">Relevé des frais ${curYear().name}</p><div class="m-list">${s.lines.map(x => `<div style="align-items:flex-start"><div class="grow"><span style="font-weight:500">${x.l}</span><small>${x.date ? 'Avant le ' + D(x.date) : 'À l’inscription'}</small><small class="num">Dû ${F(x.due)}</small><small class="num">Payé ${F(x.paid)} · Reste ${F(x.due - x.paid)}</small></div>${badge(LST[lineSt(x)])}</div>`).join('')}</div>`;
+}
+function mHistory() {
+  const groups = {}; myPays().forEach(p => { (groups[p.at.slice(0, 7)] = groups[p.at.slice(0, 7)] || []).push(p); });
+  return `<div style="padding:8px 4px 0"><h1 class="t-title1">Paiements</h1><p class="muted">Historique et reçus</p></div>${Object.entries(groups).map(([k, list]) => `<p class="m-sec">${monthName(k)}</p><div class="m-list">${list.map(p => `<${p.rec ? `button data-pact="receipt" data-id="${p.id}"` : 'div'}><span class="ico-tile ${p.rec ? 'it-neutral' : 'it-danger'}">${ic(p.rec ? 'receipt' : 'xCircle', 16)}</span><div class="grow"><span>${stu(p.sid).pre} · ${OP[p.m]}</span><small>${DT(p.at)}${p.rec ? ` · reçu ${p.rec}` : ''}</small></div><div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end"><span class="num" style="font-weight:500">${F(p.amt)}</span>${badge(PST[p.st])}</div></${p.rec ? 'button' : 'div'}>`).join('')}</div>`).join('')}`;
+}
+
+/* ---------- MomoPaymentDialog (US-17, US-30) ---------- */
+const payTotals = () => totals(stu(PS.pay.sid));
+function mSheet() {
+  const wrap = (label, inner, close = true) => `<div class="sheet-scrim" ${close ? 'data-pclose' : ''}><div class="sheet" role="dialog" aria-modal="true" aria-label="${label}"><div class="grab"></div>${inner}</div></div>`;
+  if (PS.sheet === 'receipt') { const p = PAY.find(x => x.id === Number(PS.rec)); return wrap('Reçu', `<div class="sheet-h"><b class="t-headline">Reçu</b><button class="btn btn-plain" data-pclose>Fermer</button></div><div class="sheet-b">${receipt(p)}</div><div class="sheet-f"><button class="btn btn-primary btn-lg btn-block" data-pact="toast" data-msg="Reçu ${p.rec} (PDF) téléchargé">${ic('download', 18)}Télécharger le reçu</button></div>`); }
+  if (PS.sheet === 'notifs') return wrap('Notifications', `<div class="sheet-h"><b class="t-headline">Notifications</b><button class="btn btn-plain" data-pclose>Fermer</button></div><div class="sheet-b">${notifList('guardian', 'data-pact="read"')}</div>`);
+  if (PS.sheet !== 'pay') return '';
+  const p = PS.pay, s = stu(p.sid), t = payTotals();
+  if (p.step === 'form') return wrap('Payer par MoMo', `<div class="sheet-h"><button class="btn btn-plain" data-pclose>Annuler</button><b class="t-headline">Payer par MoMo</b><span style="width:60px"></span></div><div class="sheet-b"><div class="rows" style="background:var(--surface)"><div><span class="k">Élève</span><span class="v">${s.n}</span></div><div><span class="k">Solde</span><span class="v">${F(t.rest)}</span></div>${t.late ? `<div><span class="k">Dont en retard</span><span class="v" style="color:var(--danger)">${F(t.late)}</span></div>` : ''}</div>
+    <div class="field"><label for="pay-tel">Numéro MoMo</label><div class="affix"><span>+229</span><input id="pay-tel" data-pinput="tel" inputmode="tel" style="height:44px" value="${esc(p.tel)}"></div>${p.err.tel ? `<span class="err">${ic('alert', 14)}${p.err.tel}</span>` : ''}</div>
+    <div class="field"><label for="pay-amt">Montant</label><div class="affix"><input id="pay-amt" data-pinput="amt" inputmode="numeric" style="height:44px" value="${esc(p.amt)}"><span>FCFA</span></div>${p.err.amt ? `<span class="err">${ic('alert', 14)}${p.err.amt}</span>` : `<span class="hint">Maximum : ${F(t.rest)}</span>`}</div></div><div class="sheet-f"><button class="btn btn-primary btn-lg btn-block" data-pact="confirm">Payer</button></div>`);
+  if (p.step === 'wait') return wrap('Paiement en attente', `<div class="sheet-b" style="padding-top:20px"><div class="center"><span class="ring wait">${ic('phone', 30)}</span><h2 class="t-title2" style="margin-top:8px">Validez sur votre téléphone</h2><p class="muted">Demande de <b style="color:var(--text)">${F(p.rec.amt)}</b> envoyée au +229 ${esc(p.tel)}.</p><span class="badge b-neutral num" id="pay-left"></span><p class="t-foot muted">Statut vérifié toutes les 3 secondes, 2 minutes au plus.</p></div><div class="sim"><p>Prototype · réponse de l’opérateur</p><div><button class="btn btn-secondary btn-sm" data-pact="out" data-v="succeeded">Succès</button><button class="btn btn-secondary btn-sm" data-pact="out" data-v="failed">Échec</button></div></div></div>`, false);
+  if (p.step === 'ok') return wrap('Paiement réussi', `<div class="sheet-b" style="padding-top:20px"><div class="center"><span class="ring ok">${ic('check', 34, 2.4)}</span><h2 class="t-title2" style="margin-top:8px">Paiement réussi</h2><p class="muted">${F(p.rec.amt)} pour ${s.n}. Le reçu est envoyé par e-mail.</p></div><div class="rows" style="background:var(--surface)">${p.rec.alloc.map(o => `<div><span class="k">${o.x.l}</span><span class="v">${F(o.a)}</span></div>`).join('')}<div><span class="k">Nouveau solde</span><span class="v">${F(t.rest)}</span></div></div></div><div class="sheet-f"><button class="btn btn-secondary btn-lg btn-block" data-pact="receipt" data-id="${p.rec.id}">Voir le reçu ${p.rec.rec}</button><button class="btn btn-primary btn-lg btn-block" data-pclose>Terminé</button></div>`);
+  if (p.step === 'late') return wrap('Paiement en attente', `<div class="sheet-b" style="padding-top:20px"><div class="center"><span class="ring wait" style="animation:none">${ic('clock', 30)}</span><h2 class="t-title2" style="margin-top:8px">Paiement toujours en attente</h2><p class="muted">Pas de réponse de l’opérateur après 2 minutes. Le statut sera mis à jour dans l’historique et vous serez prévenu du résultat.</p></div></div><div class="sheet-f"><button class="btn btn-primary btn-lg btn-block" data-pclose>Fermer</button></div>`);
+  return wrap('Paiement échoué', `<div class="sheet-b" style="padding-top:20px"><div class="center"><span class="ring bad">${ic('x', 32, 2.4)}</span><h2 class="t-title2" style="margin-top:8px">Paiement échoué</h2><p class="muted">Aucun montant n’a été débité.</p></div></div><div class="sheet-f"><button class="btn btn-primary btn-lg btn-block" data-pact="retry">Réessayer</button><button class="btn btn-secondary btn-lg btn-block" data-pclose>Fermer</button></div>`);
+}
+function openPay(id) { const s = stu(id), t = totals(s); PS.sheet = 'pay'; PS.pay = { sid: id, tel: payer(s).tel, amt: String(t.late || t.rest), step: 'form', err: {} }; }
+function confirmPay() {
+  const p = PS.pay, v = Number(digits(p.amt)), t = payTotals(), e = p.err = {};
+  if (digits(p.tel).length !== 10) e.tel = '10 chiffres attendus.'; if (!v) e.amt = 'Saisissez un montant.'; else if (v > t.rest) e.amt = `Le montant dépasse le solde restant (${F(t.rest)}).`;
+  if (Object.keys(e).length) return renderSheet(false);
+  // initiated puis pending (US-17)
+  p.rec = pay(stu(p.sid), v, TODAY + 'T11:06', 'momo', { st: 'initiated', phone: p.tel }); p.rec.st = 'pending'; p.step = 'wait'; renderSheet(false);
+  clearInterval(PS.timer); PS.left = 120; tick(); PS.timer = setInterval(() => { PS.left--; if (PS.left <= 0) { clearInterval(PS.timer); p.step = 'late'; renderSheet(false); } else tick(); }, 1000);
+}
+function tick() { const el = document.getElementById('pay-left'); if (el) el.textContent = `${Math.floor(PS.left / 60)}:${pad(PS.left % 60, 2)} · vérification ${Math.floor((120 - PS.left) / 3) + 1}`; }
+function payOutcome(v) {
+  clearInterval(PS.timer); const p = PS.pay, s = stu(p.sid); p.rec.st = v;
+  if (v === 'succeeded') { p.rec.rec = nextRec(); settle(s); tellPaid(p.rec); p.step = 'ok'; }
+  else { p.rec.why = 'Échec signalé par l’opérateur'; log(payer(s), `Paiement échoué · ${F(p.rec.amt)}`, p.rec.at); NLOG.sort((a, b) => b.at.localeCompare(a.at)); notify('guardian', { t: 'Paiement échoué', s: `${s.pre} · ${F(p.rec.amt)} · aucun montant débité`, i: 'xCircle', tone: 'it-danger' }); p.step = 'ko'; }
+}
+function vParent() {
+  const body = PS.child ? mChild(PS.child) : PS.tab === 'home' ? mHome() : mHistory();
+  return `<div class="parent-stage"><div class="parent-aside"><span class="t-cap">Espace Parent · mobile</span><h1 class="t-title1">Suivre et payer depuis son téléphone</h1><p>Le parent ne voit que ses enfants. Ouvrez le relevé de Kossi, payez par MoMo, puis simulez la réponse de l’opérateur.</p></div>
+    <div class="phone"><div class="screen"><div class="island"></div><div class="status" aria-hidden="true"><span>11:04</span><span></span></div><div class="m-scroll" id="mscroll">${body}</div>
+      <nav class="m-tabs" style="grid-template-columns:repeat(2,1fr)" aria-label="Navigation de l’espace parent">${[['home', 'Enfants', 'users'], ['history', 'Paiements', 'receipt']].map(([k, l, i]) => `<button data-pact="tab" data-v="${k}" aria-current="${PS.tab === k}">${ic(i, 24, 1.6)}${l}</button>`).join('')}</nav><div id="sheetHost">${mSheet()}</div></div></div></div>`;
+}
+/* Cloche (US-42) */
+function notifList(who, attr) { const n = NOTIFS[who]; return n.length ? `<div class="m-list">${n.map((x, i) => `<div><span class="ico-tile ${x.tone}">${ic(x.i, 16)}</span><div class="grow"><span style="${x.read ? 'color:var(--text-2)' : 'font-weight:500'}">${x.t}</span><small>${x.s}</small><small>${DT(x.at)}</small></div>${x.read ? '' : `<button class="btn btn-plain btn-sm" style="white-space:normal;height:auto;padding:6px 8px" ${attr} data-i="${i}">Marquer comme lu</button>`}</div>`).join('')}</div>` : '<p class="muted" style="padding:32px;text-align:center">Aucune notification.</p>'; }
+/* ===================== Présentation ===================== */
+function vOverview() {
+  const rows = [
+    ['US-03 · 08', 'Elziana · Armanda', 'Connexion : erreurs par champ, blocage 1 min après 5 essais, redirection par rôle', 'login', ''],
+    ['US-09', 'Fadine', 'Maquettes ; DataTable, champs, badges de statut', 'design-system', ''],
+    ['US-13', 'Elziana', 'Élève et parents, un parent payeur, matricule unique', 'eleves', 'Secrétariat'],
+    ['US-14 · 16 · 20', 'Amos · Laurel · Armanda', 'Inscription en 3 étapes, frais facultatifs, récapitulatif, lignes de frais générées', 'eleves', 'Secrétariat'],
+    ['US-15 · 21', 'Elziana · Fadine', 'FeeStatementTable : dû, payé, reste, statut par ligne, solde total', 'eleves', 'Secrétariat'],
+    ['US-19', 'Jean-Eudes', 'Années, classes, frais, barèmes, tranches : listes, formulaires, erreurs', 'parametres', 'Administrateur'],
+    ['US-25 · 32', 'Amos · Fadine', 'Encaissement espèces, répartition automatique, reçu numéroté', 'encaissement', 'Secrétariat'],
+    ['US-26 · 32', 'Elziana · Fadine', 'Remboursements : demandé → approuvé ou refusé → traité', 'remboursements', 'Comptable'],
+    ['US-17 · 30', 'Uriel · Jean-Eudes', 'MomoPaymentDialog : numéro, montant plafonné, attente 2 min, succès ou échec', 'parent', ''],
+    ['US-31 · 41', 'Armanda', 'Enfants, relevés, historique, reçus ; 360 px', 'parent', ''],
+    ['US-34 · 40', 'Stane · Jean-Eudes', 'Indicateurs et graphiques ; filtres année, classe, période ; export Excel', 'dashboard', 'Administrateur'],
+    ['US-35 · 36', 'Amos · Elziana', 'Paiements : filtres, pagination, export Excel', 'transactions', 'Comptable'],
+    ['US-24 · 35 · 36', 'Stane · Amos · Elziana', 'Impayés : lignes en retard, filtres, export Excel', 'impayes', 'Comptable'],
+    ['US-39', 'Gloria', 'Historique : destinataire, canal, date, résultat', 'notifications', 'Comptable'],
+    ['US-42', 'Fadine', 'Cloche : non-lus, liste, marquer comme lu', 'remboursements', 'Administrateur'],
+  ];
+  return `<div class="doc"><header class="doc-hero"><span class="t-cap">Module de gestion de la scolarité · MVP</span><h1 class="t-display">Maquettes des écrans du backlog</h1><p class="lead">Ces maquettes montrent les écrans et leurs règles. Elles ne remplacent pas le code React : aucune story n’est « Terminée » par ce prototype.</p></header>
+    <section><h2>Story par story</h2><div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Story</th><th>Responsable</th><th>Ce que montre la maquette</th><th></th></tr></thead><tbody>${rows.map(([id, who, what, r, role]) => `<tr><td class="mono">${id}</td><td style="white-space:normal">${who}</td><td style="white-space:normal;min-width:220px">${what}</td><td class="r"><a class="btn btn-plain btn-sm" href="#${r}" ${role ? `data-who="${role}"` : ''}>Ouvrir</a></td></tr>`).join('')}</tbody></table></div></div></section>
+    <section><h2>Sans écran à maquetter</h2><p>US-01, 02, 04 à 07, 10, 11, 12, 18, 22, 23, 27 à 29, 33, 37, 38, 43 et 44 portent sur le contrat, le backend, les intégrations, les tests, le déploiement ou le socle de code. Les maquettes appliquent leurs règles visibles : rôles (US-04), données de démo (US-11), somme à 100 % (US-12), répartition (US-23), notifications (US-29).</p></section></div>`;
+}
+
+/* ===================== Audit ===================== */
+function vAudit() {
+  const findings = [
+    ['Données financières contradictoires', 'Le tableau de bord affiche 66,7 % de recouvrement et « 1 140 000 FCFA encaissés », à côté de « 21 000 000 FCFA ce mois-ci ». Le même élève doit 40 000, 85 000 ou 141 000 FCFA selon l’écran.'],
+    ['Trois notions de montant jamais nommées', 'La liste affiche le déjà payé, la fiche le solde, les impayés le retard. Aucun libellé ne permet de les distinguer.'],
+    ['Échéancier incohérent', 'Les tranches présentées au parent (75 000 / 85 000 / 75 000) ne correspondent pas au plan 40 / 30 / 30 défini dans les paramètres.'],
+    ['Transactions sans détail ni statuts d’échec', 'La liste n’est pas triée, ne montre que des paiements « Confirmé » et ses lignes ne sont pas cliquables. Impossible d’instruire un litige.'],
+    ['Contexte perdu', 'Depuis la fiche élève, « Encaisser en espèces » ouvre une page vierge : il faut chercher l’élève à nouveau.'],
+    ['Un même lieu, deux noms', '« Remboursements – approuver » et « Remboursements – demander » sur deux lignes. Le rôle affiché sous le logo reste « Administration » pour tout le monde.'],
+    ['Décoration sans information', 'Des sur-titres verts en capitales répètent le titre sur chaque écran. La moitié de l’écran de connexion est occupée par un panneau décoratif.'],
+    ['Messages et menus redondants', 'Deux erreurs identiques dans le tiroir de remboursement, une entrée « Fermer » dans le menu ⋯, une pagination à 4 lignes pour 6 résultats.'],
+    ['Espace Parent pensé pour le bureau', 'Barre d’onglets en haut et tableaux larges, alors que les familles paient sur leur téléphone.'],
+  ];
+  const keep = ['Les 4 rôles et leurs permissions', 'Inscription, 3 tranches (40/30/30) et frais généraux', 'Double validation des remboursements', 'Paiement MoMo par validation sur téléphone, avec minuteur', 'Inscription en 3 étapes', 'Fiche élève en panneau latéral', 'Reçus téléchargeables'];
+  const improve = ['Tableau de bord : indicateurs et graphiques filtrables, export Excel', 'Paiements : statuts réussi, en attente, échoué ; filtres et export Excel', 'Encaissement prérempli depuis la fiche', 'Impayés : filtres et export Excel', 'Remboursements : un seul lieu, actions selon le rôle', 'Espace Parent mobile, onglets en bas', 'Paramètres : années, classes, types de frais, barèmes, tranches'];
+  const remove = ['Sur-titres en capitales décoratifs', 'Erreurs dupliquées', 'Entrée « Fermer » dans les menus', 'Pagination artificielle', 'Panneau décoratif de connexion', 'Libellé de rôle erroné', 'Listes déroulantes natives hétérogènes', 'Bascule « Simuler une erreur » (remplacée par de vrais états d’erreur)'];
+  const li = (arr, icon, color) => arr.map(x => `<li><span style="color:${color}">${ic(icon, 16, 2)}</span>${x}</li>`).join('');
+  return `<div class="doc">
+    <header class="doc-hero"><span class="t-cap">Audit · projet Figma Make « Gestion scolaire et paiements MoMo », version 5</span><h1 class="t-display">Une base fonctionnelle solide, desservie par des chiffres qui se contredisent</h1>
+      <p class="lead">Les quatre espaces ont été parcourus en mode démo (environ 20 écrans et états). Les règles métier sont justes et ont été conservées. Ce qui fait défaut, c’est la cohérence des montants, l’accès au détail et l’adaptation au mobile.</p></header>
+    <section><h2>Périmètre existant</h2><div class="cols">
+      <div class="card pcard"><h3 class="t-headline">Administration</h3><p>Tableau de bord, paiements, remboursements à approuver, paramètres (5 onglets).</p></div>
+      <div class="card pcard"><h3 class="t-headline">Comptabilité</h3><p>Tableau de bord, paiements, impayés, demandes de remboursement.</p></div>
+      <div class="card pcard"><h3 class="t-headline">Secrétariat</h3><p>Liste des élèves, fiche, inscription en 3 étapes, encaissement en espèces.</p></div>
+      <div class="card pcard"><h3 class="t-headline">Parent</h3><p>Enfants, paiement MoMo avec attente et confirmation, frais, historique, profil.</p></div></div></section>
+    <section><h2>Constats principaux</h2><div class="card">${findings.map(([t, p], i) => `<div class="finding"><span class="n">${String(i + 1).padStart(2, '0')}</span><p><b>${t}</b>${p}</p></div>`).join('')}</div></section>
+    <section><h2>Verdict par élément</h2><div class="verdict">
+      <div class="card"><span class="badge b-ok">À conserver</span><ul>${li(keep, 'check', 'var(--ok)')}</ul></div>
+      <div class="card"><span class="badge b-info">À améliorer</span><ul>${li(improve, 'arrowUR', 'var(--accent)')}</ul></div>
+      <div class="card"><span class="badge b-neutral">À supprimer</span><ul>${li(remove, 'x', 'var(--text-2)')}</ul></div></div></section>
+    <section><h2>Jeu de données de référence</h2><p>${(() => { const d = stats({ year: '1', cls: '', per: '' }); return `Tous les chiffres sont calculés à partir des lignes de frais et des paiements : ${STUDENTS.length} élèves, ${CLASSES.length} classes, ${YEARS.length} années, ${F(d.due)} dus, ${F(d.paid)} payés, ${F(d.late)} en retard pour ${d.n} élèves.`; })()}</p></section>
+  </div>`;
+}
+
+/* ===================== Design System ===================== */
+function vDS() {
+  const colors = [
+    ['Canvas', '#F5F5F7', '--canvas', 'Fond d’application'], ['Surface', '#FFFFFF', '--surface', 'Cartes, tableaux'], ['Subtle', '#EFEFF2', '--subtle', 'Segments, pistes'],
+    ['Texte', '#1D1D1F', '--text', '16,8:1 sur blanc'], ['Texte secondaire', '#6E6E73', '--text-2', '5,1:1 sur blanc'], ['Bordure', '#E4E4E9', '--line', 'Séparateurs'],
+    ['Bleu Lagune', '#1F5BD8', '--accent', '5,9:1 · actions'], ['Bleu survol', '#1849B4', '--accent-hover', 'Survol, info'], ['Bleu doux', '#EEF4FF', '--accent-soft', 'Sélection'],
+    ['Succès', '#177245', '--ok', '5,4:1 sur fond succès'], ['Attente', '#9A5200', '--warn', '5,4:1 sur fond attente'], ['Erreur', '#B42318', '--danger', '5,8:1 sur fond erreur'],
+    ['MoMo', '#FFCB05', '--mtn', 'Pastille 8 px uniquement'],
+  ];
+  const type = [['Display', 't-display', '34 / 40 · Semi Bold · −2,4 %', '53,0 %'], ['Title 1', 't-title1', '28 / 34 · Semi Bold · −2 %', 'Transactions'], ['Title 2', 't-title2', '22 / 28 · Semi Bold · −1,6 %', '86 000 FCFA payés'], ['Title 3', 't-title3', '17 / 22 · Semi Bold · −1 %', 'Encaisser des espèces'], ['Headline', 't-headline', '15 / 20 · Semi Bold', 'Recouvrement de l’année'], ['Body', '', '15 / 22 · Regular', 'Le reçu est numéroté automatiquement.'], ['Callout', 't-callout', '14 / 20 · Regular', 'Sènami Houénou · 3ème B'], ['Subhead', 't-sub', '13 / 18 · Regular', 'Reste dû sur cette échéance'], ['Footnote', 't-foot', '12 / 16 · Regular', '64 paiements · 73 % via Mobile Money'], ['Caption', 't-cap', '11 / 14 · Medium · +6 %', 'Section'], ['Mono', 'mono', 'JetBrains Mono 12,5', 'MP-261124-7716']];
+  const sp = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64];
+  return `<div class="doc">
+    <header class="doc-hero"><span class="t-cap">Design System · v1</span><h1 class="t-display">Des fondations communes à tous les écrans</h1><p class="lead">Ces tokens et composants servent à la fois au prototype et à la future bibliothèque Figma. Chaque valeur porte un nom sémantique, jamais une couleur brute.</p></header>
+    <section><h2>Couleurs</h2><div class="swatches">${colors.map(([n, h, t, u]) => `<div class="card sw"><div class="chip" style="background:${h}"></div><div class="meta"><b style="font-weight:500">${n}</b><code>${t} · ${h}</code><span class="t-foot muted">${u}</span></div></div>`).join('')}</div></section>
+    <section><h2>Typographie</h2><div class="card">${type.map(([n, c, m, s]) => `<div class="typerow"><div><b style="font-weight:500;font-size:14px">${n}</b><br><small>${m}</small></div><div class="${c}" style="min-width:0;overflow-wrap:anywhere">${s}</div></div>`).join('')}</div></section>
+    <section><h2>Espacement, rayons, élévations</h2><div class="cols">
+      <div class="card pcard"><span class="t-cap">Échelle de 4 px</span>${sp.map(v => `<div class="space-row"><code>space-${v}</code><i style="width:${v * 2}px"></i><span class="muted">${v}</span></div>`).join('')}</div>
+      <div class="card pcard"><span class="t-cap">Rayons</span>${[['sm', 6, 'Badges'], ['md', 10, 'Boutons, champs'], ['lg', 14, 'Cartes'], ['xl', 20, 'Modales, sheets']].map(([n, v, u]) => `<div style="display:flex;align-items:center;gap:14px;padding:6px 0"><span style="width:44px;height:44px;border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:${v}px;flex:none"></span><div class="cell-2"><span class="mono">radius-${n} · ${v}</span><small>${u}</small></div></div>`).join('')}</div>
+      <div class="card pcard"><span class="t-cap">Élévations</span>${[['1 · Carte', 'var(--e1),0 0 0 1px rgba(0,0,0,.04)'], ['2 · Popover', 'var(--e2)'], ['3 · Modale', 'var(--e3)']].map(([n, s]) => `<div style="padding:10px 0"><div style="height:44px;border-radius:12px;background:var(--surface);box-shadow:${s};display:grid;place-items:center;font-size:13px">${n}</div></div>`).join('')}</div></div></section>
+    <section><h2>Boutons</h2><div class="card"><div class="specimen">
+      <button class="btn btn-primary">Principal</button><button class="btn btn-primary is-hover">Survol</button><button class="btn btn-primary is-press">Pressé</button><button class="btn btn-primary is-focus">Focus clavier</button><button class="btn btn-primary" disabled>Désactivé</button><span class="spec-label">Principal · une seule action principale par écran</span>
+      <button class="btn btn-secondary">${ic('download', 16)}Secondaire</button><button class="btn btn-secondary is-hover">Survol</button><button class="btn btn-plain">Lien d’action</button><button class="btn btn-danger">Refuser</button><button class="btn btn-icon" aria-label="Plus d’actions">${ic('more')}</button><span class="spec-label">Secondaire, texte, destructif, icône · 36 px de haut, 44 px en mobile</span>
+      <button class="btn btn-primary btn-sm">Petit</button><button class="btn btn-secondary btn-sm">Petit</button><button class="btn btn-primary btn-lg">Payer 86 000 FCFA</button></div></div></section>
+    <section><h2>Champs</h2><div class="card"><div class="specimen" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:start;gap:20px">
+      <div class="field"><label for="ds1">Par défaut</label><input class="input" id="ds1" placeholder="Nom de l’élève"><span class="hint">Texte d’aide</span></div>
+      <div class="field"><label for="ds2">Focus</label><input class="input is-focus" id="ds2" value="Lokossou" style="border-color:var(--accent)"></div>
+      <div class="field"><label for="ds3">Erreur</label><input class="input is-error" id="ds3" value="01 97 55"><span class="err">${ic('alert', 14)}Le numéro doit compter 10 chiffres.</span></div>
+      <div class="field"><label for="ds4">Désactivé</label><input class="input" id="ds4" value="CEG-26-0151" disabled></div>
+      <div class="field"><label for="ds5">Montant</label><div class="affix"><input id="ds5" value="86 000"><span>FCFA</span></div></div>
+      <div class="field"><label for="ds6">Téléphone</label><div class="affix"><span>+229</span><input id="ds6" value="01 96 10 45 22"></div></div>
+      <div class="field"><label for="ds7">Liste</label><select class="select" id="ds7"><option>3ème B — 4 places disponibles</option></select></div>
+      <div class="field"><span class="label">Recherche</span><label class="search">${ic('search', 16)}<input class="input" placeholder="Référence ou élève" aria-label="Exemple de recherche"></label></div></div></div></section>
+    <section><h2>Statuts et sélection</h2><div class="card"><div class="specimen">
+      <span class="badge b-ok">Payé</span><span class="badge b-ok">Confirmé</span><span class="badge b-warn">En attente</span><span class="badge b-warn">Partiel</span><span class="badge b-danger">En retard</span><span class="badge b-danger">Échoué</span><span class="badge b-info">À jour</span><span class="badge b-neutral">À venir</span><span class="spec-label">Badge · 5 tons, toujours un libellé</span>
+      ${opChip('momo')}${opChip('cash')}<span class="spec-label">Canal de paiement</span>
+      ${seg('dsx', 'b', [['a', 'Toutes'], ['b', 'En attente', 1], ['c', 'Non abouties', 2]])}<button class="chk" role="checkbox" aria-checked="false" aria-label="Exemple non coché"></button><button class="chk" role="checkbox" aria-checked="true" aria-label="Exemple coché">${ic('check', 12, 3)}</button><button class="chk" role="checkbox" aria-checked="mixed" aria-label="Exemple partiel">${ic('minus', 12, 3)}</button><button class="toggle" role="switch" aria-checked="true" aria-label="Exemple activé" data-act="tg"></button><button class="toggle" role="switch" aria-checked="false" aria-label="Exemple désactivé" data-act="tg"></button><span class="spec-label">Contrôle segmenté, cases à cocher, interrupteurs</span></div></div></section>
+    <section><h2>Retours et données</h2><div class="cols">
+      <div class="card pcard" style="gap:10px"><span class="t-cap">Notices</span><div class="notice n-danger">${ic('alert', 16)}<div><b>86 000 FCFA en retard</b><div>Tranche 1 · 55 jours</div></div></div><div class="notice n-warn">${ic('clock', 16)}<div class="tx">En attente de validation sur le téléphone du payeur.</div></div><div class="notice n-info">${ic('info', 16)}<div class="tx">Les frais d’inscription ne sont pas remboursables.</div></div></div>
+      <div class="card kpi"><span class="t-sub muted">Indicateur</span><span class="v">3 220 000<small>FCFA</small></span><span class="t-foot muted">64 paiements · 73 % via MoMo</span><div class="bar" style="margin-top:8px"><i style="width:53%;background:var(--chart-1)"></i></div></div>
+      <div class="card pcard" style="gap:10px"><span class="t-cap">Toast</span><div class="toast" style="animation:none;align-self:flex-start">${ic('checkCircle', 16)}3 relances envoyées</div><span class="t-cap" style="margin-top:8px">Aperçu d’e-mail</span><div class="mail"><div class="mail-h"><span><b>Objet</b>Échéance dépassée · Kossi · 86 000 FCFA</span></div><div class="mail-b">Bonjour Mawuli Houénou, la Tranche 1 de Kossi était due le 30/09/2026…</div></div></div></div></section>
+    <section><h2>Icônes</h2><p>Lucide, tracé 1,75 px sur une grille de 24 px, affichées en 16, 18 ou 20 px. Pas d’emoji.</p><div class="card" style="padding:12px"><div class="icons">${Object.keys(ICONS).map(k => `<div>${ic(k, 22)}<span>${k}</span></div>`).join('')}</div></div></section>
+  </div>`;
+}
+/* ===================== Routage, rendu, événements ===================== */
+const $view = document.getElementById('view'), $layer = document.getElementById('layer'), $toasts = document.getElementById('toasts');
+const APP = { dashboard: vDashboard, eleves: vEleves, encaissement: vEncaissement, transactions: vTransactions, impayes: vImpayes, remboursements: vRefunds, notifications: vNotifLog, parametres: vParametres };
+const DOCS = { login: vLogin, parent: vParent, audit: vAudit, 'design-system': vDS, overview: vOverview };
+let lastRoute = null;
+const route = () => { const r = (location.hash || '').slice(1); return APP[r] || DOCS[r] ? r : 'overview'; };
+
+function keepFocus(fn) {
+  const ae = document.activeElement, id = ae && ae.id; let a = null; try { a = ae.selectionStart; } catch (e) { }
+  fn();
+  const el = id && document.getElementById(id);
+  if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); try { if (a != null) el.setSelectionRange(a, a); } catch (e) { } return true; }
+  return false;
+}
+function render(top = true) {
+  const r = route();
+  if (r !== lastRoute) { closeLayer(); if (lastRoute === 'parent') { clearInterval(PS.timer); PS.sheet = null; } lastRoute = r; top = true; }
+  // RequireRole (US-08)
+  if (APP[r]) { if (!allowed(r)) { location.replace('#' + ROLES[S.role].home); return; } S.page = r; }
+  keepFocus(() => { $view.innerHTML = (APP[r] || DOCS[r])(); });
+  const area = APP[r] || r === 'login' ? 'app' : r;
+  document.querySelectorAll('.proto-nav a').forEach(a => a.dataset.r === area ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelector('.proto-nav a[data-r=app]').setAttribute('href', '#' + ROLES[S.role].home);
+  document.getElementById('roleWrap').hidden = !APP[r];
+  document.getElementById('role').value = S.role;
+  if (top) window.scrollTo(0, 0);
+}
+function layer(html) {
+  const was = !!$layer.firstElementChild, sc = $layer.querySelector('.ov-b'), y = sc ? sc.scrollTop : 0;
+  const kept = keepFocus(() => { $layer.innerHTML = html; });
+  if (was) { $layer.querySelectorAll('.scrim,.drawer,.modal').forEach(n => { n.style.animation = 'none'; }); const b = $layer.querySelector('.ov-b'); if (b) b.scrollTop = y; }
+  document.documentElement.style.overflow = 'hidden';
+  if (!kept) { const d = $layer.querySelector('[role=dialog]'); d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
+}
+function closeLayer() { $layer.innerHTML = ''; document.documentElement.style.overflow = ''; Object.assign(R, { rej: false, txt: '', err: '' }); }
+function toast(msg, bad) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `${ic(bad ? 'alert' : 'checkCircle', 16)}<span>${esc(msg)}</span>`; $toasts.appendChild(t); setTimeout(() => t.remove(), 3200); }
+function renderSheet(anim = true) { const h = document.getElementById('sheetHost'); if (!h) return; keepFocus(() => { h.innerHTML = mSheet(); }); if (!anim) h.querySelectorAll('.sheet-scrim,.sheet').forEach(n => { n.style.animation = 'none'; }); }
+function renderParent() { if (route() === 'parent') { keepFocus(() => { $view.innerHTML = vParent(); }); document.querySelectorAll('#sheetHost .sheet-scrim,#sheetHost .sheet').forEach(n => { n.style.animation = 'none'; }); } }
+const closeSheet = () => { clearInterval(PS.timer); PS.sheet = null; renderParent(); };
+const vBell = () => `<div class="scrim" data-close><aside class="drawer" style="width:min(400px,100%)" role="dialog" aria-modal="true" aria-labelledby="nt-t"><div class="ov-h"><div class="cell-2"><h2 id="nt-t" class="t-title3">Notifications</h2><small>${unread(S.role)} non lue${unread(S.role) > 1 ? 's' : ''}</small></div><button class="btn btn-icon" data-close aria-label="Fermer">${ic('x')}</button></div><div class="ov-b">${notifList(S.role, 'data-act="read"')}</div></aside></div>`;
+
+const ACT = {
+  menu: () => document.getElementById('side').classList.toggle('open'),
+  logout: () => { location.hash = 'login'; },
+  notifs: () => layer(vBell()),
+  read: d => { NOTIFS[S.role][d.i].read = true; render(false); layer(vBell()); },
+  toast: d => toast(d.msg),
+  page: d => { S[d.grp].pg += Number(d.d); render(false); },
+  student: d => layer(vStudent(d.id)), edit: d => startEdit(d.id), enroll: startEnroll,
+  goCash: d => { const t = totals(stu(d.id)); Object.assign(C, { sid: d.id, amt: String(t.late || t.rest), err: '', done: null }); closeLayer(); location.hash = 'encaissement'; },
+  cashNew: () => { Object.assign(C, { sid: '', amt: '', err: '', done: null }); render(false); },
+  wNext, wBack: () => { W.step--; W.err = {}; layer(vEnroll()); },
+  payer: d => { W.par.forEach((g, i) => { g.payer = i === Number(d.i); }); layer(vEnroll()); },
+  addPar: () => { W.par.push(newParent(false)); layer(vEnroll()); },
+  delPar: d => { const g = W.par.splice(Number(d.i), 1)[0]; if (g.payer) W.par[0].payer = true; W.err = {}; layer(vEnroll()); },
+  opt: d => { const id = Number(d.id); W.opts = W.opts.includes(id) ? W.opts.filter(x => x !== id) : [...W.opts, id]; layer(vEnroll()); },
+  receipt: d => layer(vReceipt(d.id)),
+  refund: d => layer(vRefund(d.id)), newRefund: () => { R.f = { pid: '', amt: '', why: '', err: {} }; layer(vNewRefund()); },
+  rejOn: d => { R.rej = true; layer(vRefund(d.id)); }, rejOff: d => { Object.assign(R, { rej: false, txt: '', err: '' }); layer(vRefund(d.id)); },
+  reject: d => { if (!R.txt.trim()) { R.err = 'Le motif est obligatoire.'; return layer(vRefund(d.id)); } decide(d.id, 'rejected'); },
+  approve: d => decide(d.id, 'approved'), process: d => decide(d.id, 'processed'),
+  pNew: () => { PF = { ...SETS[S.set].blank(), err: {} }; layer(vForm()); },
+  pEdit: d => { const k = SETS[S.set], x = k.list.find(o => o.id === Number(d.id)); PF = { ...(k.open ? k.open(x) : { ...x }), err: {} }; layer(vForm()); },
+  pDel: d => delParam(d.id),
+  addInst: () => { PF.inst.push({ p: '', d: '' }); layer(vForm()); }, delInst: d => { PF.inst.splice(Number(d.i), 1); PF.err = {}; layer(vForm()); },
+};
+const PACT = {
+  tab: d => { PS.tab = d.v; PS.child = null; renderParent(); }, child: d => { PS.child = d.id; renderParent(); }, back: () => { PS.child = null; renderParent(); },
+  logout: () => { location.hash = 'login'; }, notifs: () => { PS.sheet = 'notifs'; renderSheet(); }, read: d => { NOTIFS.guardian[d.i].read = true; renderParent(); },
+  toast: d => toast(d.msg), receipt: d => { PS.rec = d.id; PS.sheet = 'receipt'; renderSheet(); },
+  pay: d => { openPay(d.id); renderSheet(); }, confirm: confirmPay, out: d => { payOutcome(d.v); renderParent(); }, retry: () => { openPay(PS.pay.sid); renderSheet(false); },
+};
+const SEG = { rf: v => { S.rf = v; render(false); }, set: v => { S.set = v; render(false); }, sexe: v => { W.sexe = v; layer(vEnroll()); } };
+const WHO = { Administrateur: 'admin', Comptable: 'accountant', Secrétariat: 'secretary' };
+
+document.addEventListener('click', e => {
+  const t = e.target, c = t.closest('[data-close]');
+  if (c && (c.tagName === 'BUTTON' || t === c)) { e.preventDefault(); return closeLayer(); }
+  const pc = t.closest('[data-pclose]'); if (pc && (pc.tagName === 'BUTTON' || t === pc)) return closeSheet();
+  const who = t.closest('[data-who]'); if (who && WHO[who.dataset.who]) S.role = WHO[who.dataset.who];
+  const sg = t.closest('[data-seg]'); if (sg) { const fn = SEG[sg.dataset.seg]; if (fn) fn(sg.dataset.v); else sg.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === sg)); return; }
+  const p = t.closest('[data-pact]'); if (p) { PACT[p.dataset.pact](p.dataset); return; }
+  const a = t.closest('[data-act]'); if (a && ACT[a.dataset.act]) ACT[a.dataset.act](a.dataset);
+});
+function onField(e) {
+  const t = e.target, d = t.dataset;
+  if (d.f) { const [g, k] = d.f.split('.'); S[g][k] = t.value; if ('pg' in S[g]) S[g].pg = 1; render(false); }
+  else if (d.c) { if (d.c === 'sid') { const s = t.value && stu(t.value); Object.assign(C, { sid: t.value, amt: s ? String(totals(s).late || totals(s).rest) : '', err: '' }); } else { C.amt = t.value; C.err = ''; } render(false); }
+  else if (d.rf) { R.f[d.rf] = t.value; if (d.rf === 'pid') { const p = PAY.find(x => x.id === Number(t.value)); R.f.amt = p ? String(refundable(p)) : ''; R.f.err = {}; layer(vNewRefund()); } }
+  else if (d.r) R.txt = t.value;
+  else if (d.pinput) PS.pay[d.pinput] = t.value;
+  else if (d.w) {
+    const k = d.w.split('-');
+    if (k[0] === 'w') { if (k[1] === 'par') W.par[k[2]][k[3]] = t.value; else W[k[1]] = t.value; if (d.w === 'w-c') { W.opts = W.opts.filter(id => bareme(levelOf(W.c), id)); layer(vEnroll()); } }
+    else if (k[1] === 'inst') { PF.inst[k[2]][k[3]] = t.value; if (k[3] === 'p') layer(vForm()); }
+    else PF[k[1]] = t.value;
+  }
+}
+document.addEventListener('input', e => { if (e.target.tagName !== 'SELECT') onField(e); });
+document.addEventListener('change', e => { if (e.target.tagName === 'SELECT') onField(e); });
+document.addEventListener('submit', e => { const f0 = e.target.closest('form[data-submit]'); if (!f0) return; e.preventDefault(); ({ cash: submitCash, refund: submitRefund, param: submitParam, login: submitLogin })[f0.dataset.submit](); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (route() === 'parent' && PS.sheet && !(PS.sheet === 'pay' && PS.pay.step === 'wait')) return closeSheet(); if ($layer.firstElementChild) return closeLayer(); const s = document.getElementById('side'); if (s) s.classList.remove('open'); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-act]')) { e.preventDefault(); e.target.click(); }
+});
+document.getElementById('role').addEventListener('change', e => { S.role = e.target.value; closeLayer(); const r = route(); if (APP[r] && !allowed(r)) location.hash = ROLES[S.role].home; else render(false); });
+window.addEventListener('hashchange', () => render(true));
+render(true);
+</script>

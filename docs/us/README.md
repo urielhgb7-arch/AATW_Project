@@ -11,7 +11,7 @@ ce que l'ossature (PR #5) a déjà réglé, et ce qui reste à faire. À lire ap
 | [US-04](US-04.md) Rôles et droits | Amos | `feature/us-04-roles-amos` → à refaire | **Bloquante** |
 | [US-05](US-05.md) Interface MoMo | Uriel | `feature/us-05-interface-momo` | Haute |
 | [US-06](US-06.md) Mailpit, SMS simulé | Gloria | `feature/us-06-sms-mailpit` | Moyenne |
-| [US-07 / US-09](US-07.md) SPA et maquettes | Jean-Eudes, Fadine | `Janeuds` | Haute |
+| [US-07 / US-09](US-07.md) SPA et maquettes | Jean-Eudes, Fadine | `docs/maquettes` ; `feature/us-07-socle-spa` à créer | Haute |
 | [US-10 / US-11](US-10.md) CI, Docker, démo | Duvalier | socle posé par la PR #5 | Haute |
 | [US-12](US-12.md) Référentiels | Stane | `feature/us-12-referentiels` | Haute |
 | [US-13](US-13.md) Élèves et parents | Elziana | à créer | **Bloquante** |
