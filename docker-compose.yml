@@ -1,5 +1,19 @@
 # Services de développement (US-10). PostgreSQL uniquement (décision D1).
-# Lancement : docker compose up -d
+# Lancement : docker compose up -d   (API sur http://localhost:8000/api/v1/ping, Mailpit sur http://localhost:8025)
+
+# Réglages communs à api et worker : même image, même code, mêmes services.
+x-php: &php
+  build: docker/php
+  image: scolarite-php:8.4
+  working_dir: /var/www/backend
+  volumes:
+    - ./backend:/var/www/backend
+  environment:
+    DB_HOST: postgres
+    DB_PASSWORD: secret
+    REDIS_HOST: redis
+    MAIL_HOST: mailpit
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -22,6 +36,32 @@ services:
   mailpit:
     image: axllent/mailpit
     ports: ["8025:8025", "1025:1025"]
+
+  api:
+    <<: *php
+    command: demarrer-api
+    ports: ["8000:8000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/api/v1/ping') ? 0 : 1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 180s # le premier lancement installe les dépendances Composer
+
+  worker:
+    <<: *php
+    command: php artisan queue:work --tries=3 --timeout=90
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy # attend que les dépendances et les migrations soient en place
 
 volumes:
   pgdata:
