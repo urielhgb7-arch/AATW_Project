@@ -21,6 +21,13 @@ Route::get('/ping', fn () => response()->json(['status' => 'ok']))->name('api.pi
 // --- US-03 Authentification (Elziana) ------------------------------------
 
 Route::middleware('auth:sanctum')->group(function () {
+    // --- US-04 Rôles et droits (Amos) ------------------------------------
+
+    // TODO(US-12): Repointer cette route de test vers une vraie route /api/v1 protégée.
+    Route::get('/role-access-check', fn () => response()->json(['status' => 'ok']))
+        ->middleware('role:admin')
+        ->name('api.role-access-check');
+
     // --- US-12 Référentiels (Stane) ---------------------------------------
 
     // --- US-13 Élèves et parents (Elziana) --------------------------------
