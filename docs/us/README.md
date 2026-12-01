@@ -16,6 +16,7 @@ ce que l'ossature (PR #5) a déjà réglé, et ce qui reste à faire. À lire ap
 | [US-12](US-12.md) Référentiels | Stane | `feature/us-12-referentiels` | Haute |
 | [US-13](US-13.md) Élèves et parents | Elziana | à créer | **Bloquante** |
 | [US-14](US-14.md) FeeGenerator | Amos | à créer | **Bloquante** |
+| [US-16](US-16.md) Frais généraux facultatifs | Laurel | `feature/us-16-frais-generaux` | Moyenne |
 | [US-17](US-17.md) Paiement MoMo | Uriel | `feature/us-17-paiement-momo` | **Bloquante (faille P1)** |
 | [US-18](US-18.md) Webhook et simulateur | Gloria | à créer | **Bloquante** |
 | [US-28](US-28.md) Sandbox MoMo | Uriel | `feature/us-28-momo-sandbox` | **Bloquante (X1)** |
