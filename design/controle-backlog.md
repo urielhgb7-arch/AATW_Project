@@ -77,7 +77,7 @@ Quand le backlog ne précise rien, la référence est `docs/openapi.yaml` (contr
 
 ## Questions à faire trancher par Laurel
 
-1. **« 5 espaces » (US-09) et « 4 rôles » (US-04).** Le backlog parle aussi d'une « direction » (US-34, US-40) qui n'est pas un rôle. Le prototype lui donne le compte administrateur ; le contrat ouvre aussi les statistiques au comptable.
+1. **« Direction » (US-34, US-40).** Le plan de développement règle les « 5 espaces » de US-09 : Public et les 4 rôles. Reste la « direction », qui n'est pas un rôle : le prototype lui donne le compte administrateur ; le contrat ouvre aussi les statistiques au comptable.
 2. **US-32, « comptable ou secrétariat ».** Le contrat n'ouvre pas les remboursements au secrétariat. Le prototype suit le contrat.
 3. **US-30, au bout de 2 minutes.** Le backlog prévoit succès ou échec. US-18 revérifie le statut jusqu'à 15 min : annoncer un échec pourrait être faux. Le prototype affiche « toujours en attente ».
 4. **Canal des rappels (US-38).** Le backlog ne le précise pas. Le prototype montre e-mail et in-app ; la branche `feature/us-38-rappels-echeances` parle de SMS.
