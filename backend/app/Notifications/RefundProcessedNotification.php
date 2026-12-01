@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Refund;
 use App\Notifications\Concerns\ResolvesChannels;
+use App\Notifications\Concerns\TracksNotificationLogs;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,12 +22,11 @@ class RefundProcessedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
     use ResolvesChannels;
+    use TracksNotificationLogs;
 
     public const TEMPLATE_KEY = 'refund_processed';
 
-    public function __construct(public readonly Refund $refund)
-    {
-    }
+    public function __construct(public readonly Refund $refund) {}
 
     public function via(object $notifiable): array
     {
@@ -47,7 +47,7 @@ class RefundProcessedNotification extends Notification implements ShouldQueue
         }
 
         return $message
-            ->action('Voir mes paiements', url('/parent'))
+            ->action('Voir mes paiements', rtrim((string) config('notifications.frontend_url', 'http://localhost:5173'), '/').'/parent')
             ->line('Selon votre opérateur, le délai de réception peut aller de quelques minutes à 48 heures.');
     }
 

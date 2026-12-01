@@ -6,6 +6,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
 use App\Models\Enrollment;
 use App\Models\Guardian;
+use App\Models\NotificationLog;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\Student;
@@ -15,7 +16,10 @@ use App\Notifications\RefundProcessedNotification;
 use App\Services\Notifications\NotificationLogger;
 use App\Services\Notifications\PaymentNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Events\NotificationFailed;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -24,6 +28,9 @@ use Tests\TestCase;
  * On vérifie trois choses à chaque fois : le bon message part vers le bon
  * parent, la notification in-app est créée, et la tentative est journalisée
  * dans notification_logs.
+ *
+ * Le journal suit le cycle de vie de la file d'attente : `queued` à la mise
+ * en file, puis `sent` ou `failed` selon le résultat du canal.
  */
 class PaymentNotifierTest extends TestCase
 {
@@ -35,12 +42,13 @@ class PaymentNotifierTest extends TestCase
     {
         parent::setUp();
 
-        Notification::fake();
-        $this->notifier = new PaymentNotifier(new NotificationLogger());
+        $this->notifier = new PaymentNotifier(new NotificationLogger);
     }
 
-    public function test_payment_succeeded_notifies_the_parent_by_mail_and_in_app(): void
+    public function test_payment_succeeded_notifies_the_parent_by_email_and_in_app(): void
     {
+        Notification::fake();
+
         [, $guardian, $payment] = $this->enrollmentWithPayer(25000);
 
         $this->notifier->paymentSucceeded($payment);
@@ -48,26 +56,30 @@ class PaymentNotifierTest extends TestCase
         Notification::assertSentTo(
             $guardian->user,
             PaymentSucceededNotification::class,
-            fn (PaymentSucceededNotification $notification): bool => $notification->payment->is($payment),
+            fn (PaymentSucceededNotification $notification, array $channels): bool => $notification->payment->is($payment)
+                && in_array('mail', $channels, true)
+                && in_array('database', $channels, true),
         );
 
         $this->assertDatabaseHas('notification_logs', [
             'guardian_id' => $guardian->id,
             'template_key' => 'payment_succeeded',
-            'channel' => NotificationLogger::CHANNEL_MAIL,
-            'status' => NotificationLogger::STATUS_SENT,
+            'channel' => NotificationLogger::CHANNEL_EMAIL,
+            'status' => NotificationLogger::STATUS_QUEUED,
         ]);
 
         $this->assertDatabaseHas('notification_logs', [
             'guardian_id' => $guardian->id,
             'template_key' => 'payment_succeeded',
             'channel' => NotificationLogger::CHANNEL_IN_APP,
-            'status' => NotificationLogger::STATUS_SENT,
+            'status' => NotificationLogger::STATUS_QUEUED,
         ]);
     }
 
     public function test_payment_failed_notifies_the_parent(): void
     {
+        Notification::fake();
+
         [, $guardian, $payment] = $this->enrollmentWithPayer(25000, [], [
             'status' => PaymentStatus::Failed,
         ]);
@@ -79,13 +91,15 @@ class PaymentNotifierTest extends TestCase
         $this->assertDatabaseHas('notification_logs', [
             'guardian_id' => $guardian->id,
             'template_key' => 'payment_failed',
-            'channel' => NotificationLogger::CHANNEL_MAIL,
-            'status' => NotificationLogger::STATUS_SENT,
+            'channel' => NotificationLogger::CHANNEL_EMAIL,
+            'status' => NotificationLogger::STATUS_QUEUED,
         ]);
     }
 
     public function test_refund_processed_notifies_the_parent(): void
     {
+        Notification::fake();
+
         [, $guardian, $payment] = $this->enrollmentWithPayer(25000);
 
         $refund = Refund::factory()->for($payment)->create([
@@ -107,12 +121,14 @@ class PaymentNotifierTest extends TestCase
             'guardian_id' => $guardian->id,
             'template_key' => 'refund_processed',
             'channel' => NotificationLogger::CHANNEL_IN_APP,
-            'status' => NotificationLogger::STATUS_SENT,
+            'status' => NotificationLogger::STATUS_QUEUED,
         ]);
     }
 
     public function test_a_guardian_without_account_still_receives_the_email(): void
     {
+        Notification::fake();
+
         [, $guardian, $payment] = $this->enrollmentWithPayer(25000, [
             'user_id' => null,
             'email' => 'parent@example.test',
@@ -126,11 +142,11 @@ class PaymentNotifierTest extends TestCase
                 && $notifiable->routes['mail'] === 'parent@example.test',
         );
 
-        // Pas de compte : pas de notification in-app, seulement le mail.
+        // Pas de compte : pas de notification in-app, seulement l'e-mail.
         $this->assertDatabaseHas('notification_logs', [
             'guardian_id' => $guardian->id,
-            'channel' => NotificationLogger::CHANNEL_MAIL,
-            'status' => NotificationLogger::STATUS_SENT,
+            'channel' => NotificationLogger::CHANNEL_EMAIL,
+            'status' => NotificationLogger::STATUS_QUEUED,
         ]);
         $this->assertDatabaseMissing('notification_logs', [
             'guardian_id' => $guardian->id,
@@ -140,6 +156,8 @@ class PaymentNotifierTest extends TestCase
 
     public function test_a_guardian_without_any_contact_is_logged_as_failed_without_crashing(): void
     {
+        Notification::fake();
+
         [, $guardian, $payment] = $this->enrollmentWithPayer(25000, [
             'user_id' => null,
             'email' => null,
@@ -152,13 +170,15 @@ class PaymentNotifierTest extends TestCase
         $this->assertDatabaseHas('notification_logs', [
             'guardian_id' => $guardian->id,
             'template_key' => 'payment_succeeded',
-            'channel' => NotificationLogger::CHANNEL_MAIL,
+            'channel' => NotificationLogger::CHANNEL_EMAIL,
             'status' => NotificationLogger::STATUS_FAILED,
         ]);
     }
 
     public function test_a_payment_without_guardian_sends_nothing(): void
     {
+        Notification::fake();
+
         $payment = Payment::factory()
             ->for(Enrollment::factory())
             ->create(['status' => PaymentStatus::Succeeded, 'paid_at' => now()]);
@@ -167,6 +187,75 @@ class PaymentNotifierTest extends TestCase
 
         Notification::assertNothingSent();
         $this->assertDatabaseCount('notification_logs', 0);
+    }
+
+    public function test_the_journal_passes_from_queued_to_sent_when_the_channels_succeed(): void
+    {
+        Mail::fake();
+
+        [, $guardian, $payment] = $this->enrollmentWithPayer(25000);
+
+        $this->notifier->paymentSucceeded($payment);
+
+        foreach ([NotificationLogger::CHANNEL_EMAIL, NotificationLogger::CHANNEL_IN_APP] as $channel) {
+            $log = NotificationLog::query()
+                ->where('guardian_id', $guardian->id)
+                ->where('channel', $channel)
+                ->sole();
+
+            $this->assertSame(NotificationLogger::STATUS_SENT, $log->status);
+            $this->assertNotNull($log->sent_at);
+            $this->assertNull($log->error);
+        }
+    }
+
+    public function test_a_channel_failure_marks_the_journal_as_failed(): void
+    {
+        Notification::fake();
+
+        [, $guardian, $payment] = $this->enrollmentWithPayer(25000);
+
+        $this->notifier->paymentSucceeded($payment);
+
+        /** @var PaymentSucceededNotification $notification */
+        $notification = Notification::sent($guardian->user, PaymentSucceededNotification::class)->firstOrFail();
+
+        event(new NotificationFailed(
+            $guardian->user,
+            $notification,
+            'mail',
+            ['exception' => new RuntimeException('SMTP indisponible')],
+        ));
+
+        $log = NotificationLog::query()
+            ->where('guardian_id', $guardian->id)
+            ->where('channel', NotificationLogger::CHANNEL_EMAIL)
+            ->sole();
+
+        $this->assertSame(NotificationLogger::STATUS_FAILED, $log->status);
+        $this->assertSame('SMTP indisponible', $log->error);
+        $this->assertNull($log->sent_at);
+
+        // La notification in-app, elle, n'est pas affectée.
+        $this->assertDatabaseHas('notification_logs', [
+            'guardian_id' => $guardian->id,
+            'channel' => NotificationLogger::CHANNEL_IN_APP,
+            'status' => NotificationLogger::STATUS_QUEUED,
+        ]);
+    }
+
+    public function test_the_receipt_link_points_to_the_frontend_payment_page(): void
+    {
+        [, $guardian, $payment] = $this->enrollmentWithPayer(25000);
+
+        $notification = new PaymentSucceededNotification($payment);
+        $mail = $notification->toMail($guardian->user);
+
+        $expected = rtrim((string) config('notifications.frontend_url'), '/').'/paiements/'.$payment->uuid;
+
+        $this->assertSame($expected, $mail->actionUrl);
+        $this->assertStringStartsWith('http', $mail->actionUrl);
+        $this->assertStringNotContainsString('/api/v1/', $mail->actionUrl);
     }
 
     /**

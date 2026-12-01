@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Payment;
 use App\Notifications\Concerns\ResolvesChannels;
+use App\Notifications\Concerns\TracksNotificationLogs;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,12 +22,11 @@ class PaymentSucceededNotification extends Notification implements ShouldQueue
 {
     use Queueable;
     use ResolvesChannels;
+    use TracksNotificationLogs;
 
     public const TEMPLATE_KEY = 'payment_succeeded';
 
-    public function __construct(public readonly Payment $payment)
-    {
-    }
+    public function __construct(public readonly Payment $payment) {}
 
     public function via(object $notifiable): array
     {
@@ -43,7 +43,7 @@ class PaymentSucceededNotification extends Notification implements ShouldQueue
             ->line('Nous confirmons la réception de votre paiement de '.Money::format($this->payment->amount).'.')
             ->line("Élève : {$student}")
             ->line('Référence : '.$this->payment->uuid)
-            ->action('Voir le reçu', url("/api/v1/payments/{$this->payment->id}/receipt"))
+            ->action('Voir le reçu', $this->receiptUrl())
             ->line('Merci de conserver ce message comme preuve de paiement.');
     }
 
@@ -54,8 +54,19 @@ class PaymentSucceededNotification extends Notification implements ShouldQueue
             'payment_id' => $this->payment->id,
             'amount' => $this->payment->amount,
             'student' => $this->studentName(),
-            'receipt_url' => "/api/v1/payments/{$this->payment->id}/receipt",
+            'receipt_url' => $this->receiptUrl(),
         ];
+    }
+
+    /**
+     * Lien du reçu côté frontend : la page est publique pour le parent
+     * connecté, contrairement à l'ancienne URL de l'API (401 au clic).
+     */
+    public function receiptUrl(): string
+    {
+        $base = rtrim((string) config('notifications.frontend_url', 'http://localhost:5173'), '/');
+
+        return $base.'/paiements/'.$this->payment->uuid;
     }
 
     private function studentName(): string

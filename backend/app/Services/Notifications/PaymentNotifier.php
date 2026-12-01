@@ -9,6 +9,7 @@ use App\Notifications\PaymentFailedNotification;
 use App\Notifications\PaymentSucceededNotification;
 use App\Notifications\RefundProcessedNotification;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Throwable;
 
@@ -22,14 +23,14 @@ use Throwable;
  * - remboursement     → RefundProcessedNotification.
  *
  * Le parent payeur est servi en premier. Chaque tentative est journalisée
- * dans notification_logs, que l'envoi réussisse ou non.
+ * dans notification_logs dès la mise en file (`queued`), puis passée à
+ * `sent` ou `failed` par les événements de Laravel.
  */
 class PaymentNotifier
 {
     public function __construct(
         private readonly NotificationLogger $logger,
-    ) {
-    }
+    ) {}
 
     public function paymentSucceeded(Payment $payment): void
     {
@@ -68,7 +69,7 @@ class PaymentNotifier
     {
         $payment->loadMissing('enrollment.student.guardians');
 
-        /** @var \Illuminate\Support\Collection<int, Guardian> $guardians */
+        /** @var Collection<int, Guardian> $guardians */
         $guardians = $payment->enrollment?->student?->guardians ?? collect();
 
         if ($guardians->isEmpty()) {
@@ -89,35 +90,44 @@ class PaymentNotifier
             $this->logger->failed(
                 $guardian,
                 $templateKey,
-                NotificationLogger::CHANNEL_MAIL,
+                NotificationLogger::CHANNEL_EMAIL,
                 'Aucun e-mail ni compte utilisateur pour ce parent.',
             );
 
             return;
         }
 
+        // Une notification par parent : le suivi du journal ne doit pas être
+        // partagé entre plusieurs destinataires.
+        $queued = clone $notification;
+
+        $emailLog = $this->logger->queued($guardian, $templateKey, NotificationLogger::CHANNEL_EMAIL);
+        $queued->trackLog('mail', $emailLog->id);
+
+        $inAppLog = null;
+
         try {
             if ($user) {
                 // Le compte parent reçoit l'e-mail et la notification in-app.
-                $user->notify($notification);
+                $inAppLog = $this->logger->queued($guardian, $templateKey, NotificationLogger::CHANNEL_IN_APP);
+                $queued->trackLog('database', $inAppLog->id);
 
-                $this->logger->sent($guardian, $templateKey, NotificationLogger::CHANNEL_MAIL);
-                $this->logger->sent($guardian, $templateKey, NotificationLogger::CHANNEL_IN_APP);
+                $user->notify($queued);
 
                 return;
             }
 
             // Parent sans compte : e-mail à la volée, pas de notification in-app.
-            NotificationFacade::route('mail', $email)->notify($notification);
-
-            $this->logger->sent($guardian, $templateKey, NotificationLogger::CHANNEL_MAIL);
+            NotificationFacade::route('mail', $email)->notify($queued);
         } catch (Throwable $exception) {
-            $this->logger->failed(
-                $guardian,
-                $templateKey,
-                NotificationLogger::CHANNEL_MAIL,
-                $exception->getMessage(),
-            );
+            // File synchrone ou erreur avant mise en file : on solde les
+            // journaux encore en attente. Les événements Laravel ont déjà
+            // traité le canal fautif, on ne réécrit pas son résultat.
+            foreach (array_filter([$emailLog, $inAppLog]) as $log) {
+                if ($log->fresh()?->status === NotificationLogger::STATUS_QUEUED) {
+                    $this->logger->markFailed($log, $exception->getMessage());
+                }
+            }
 
             report($exception);
         }

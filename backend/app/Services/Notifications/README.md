@@ -56,7 +56,22 @@ Elles sont envoyées par `PaymentNotifier`, qui :
 1. charge les parents de l'élève, le **payeur en premier** ;
 2. envoie le mail et la notification in-app si le parent a un compte ;
 3. envoie seulement le mail si le parent n'a qu'une adresse e-mail ;
-4. journalise chaque tentative dans `notification_logs` (`mail`, `in_app`, `sent`/`failed`).
+4. journalise chaque tentative dans `notification_logs` (`email`, `in_app`).
+
+Le lien du reçu pointe vers le frontend : `FRONTEND_URL/paiements/{uuid}`
+(jamais vers une route protégée de l'API, qui répondrait 401 au clic).
+
+### Cycle de vie du journal
+
+| Étape | `status` | Déclencheur |
+| --- | --- | --- |
+| Mise en file | `queued` | `PaymentNotifier` appelle `NotificationLogger::queued()` |
+| Envoi réussi | `sent` | événement `NotificationSent` (canal `mail` ou `database`) |
+| Envoi échoué | `failed` | événement `NotificationFailed`, ou contact absent |
+
+Le listener `App\Listeners\RecordNotificationOutcome` est branché dans
+`NotificationServiceProvider::boot()` et retrouve la ligne grâce à
+`TracksNotificationLogs::$notificationLogIds`.
 
 ### Branchement dans le code existant
 
@@ -81,13 +96,8 @@ Laravel pour la cloche in-app (US-42 côté frontend).
 - Un worker de queue doit tourner (`php artisan queue:work`) : les envois sont
   asynchrones.
 
-## À faire au moment du socle Laravel
+## Provider
 
-Le provider doit être déclaré dans `bootstrap/providers.php` :
-
-```php
-return [
-    // ...
-    App\Providers\NotificationServiceProvider::class,
-];
-```
+`App\Providers\NotificationServiceProvider` est déclaré dans
+`bootstrap/providers.php`. Il choisit la passerelle SMS et branche les
+listeners du journal des notifications.
