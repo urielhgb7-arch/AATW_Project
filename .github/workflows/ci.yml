@@ -23,6 +23,8 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:
+      # Ce service PostgreSQL est créé uniquement pour ce job de test.
+      US12_DISPOSABLE_TEST_DATABASE: "yes"
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: 5432

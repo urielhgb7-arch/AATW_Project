@@ -43,8 +43,8 @@ class SchemaTest extends TestCase
         $connection = DB::connection();
         $database = $connection->getDatabaseName();
 
-        if (! app()->environment('testing') || $connection->getDriverName() !== 'pgsql' || ! preg_match('/(^test(_|$)|_test(ing)?$)/i', $database)) {
-            throw new \RuntimeException('SchemaTest requires the testing environment and a dedicated PostgreSQL database named test_* or *_test/*_testing.');
+        if (getenv('US12_DISPOSABLE_TEST_DATABASE') !== 'yes' || app()->configurationIsCached() || ! app()->environment('testing') || $connection->getDriverName() !== 'pgsql' || ! preg_match('/(^test(_|$)|_test(ing)?$)/i', $database) || DB::scalar('SELECT current_database()') !== $database) {
+            throw new \RuntimeException('SchemaTest requires explicit confirmation and a verified disposable PostgreSQL test database, with no configuration cache.');
         }
 
         $this->refreshLaravelDatabase();
