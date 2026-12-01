@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../../../components/ui/Icon'
 import { Receipt } from '../../../components/ui/Receipt'
 import { Avatar, CloseButton, PageHeader, LoadingError, Modal, StatusBadge } from '../../../components/ui/primitives'
-import { CLASS_LABELS, FEE_GRID, FEE_LABELS, PEOPLE, type ClassLabel, type FeeLineKey, type Student, type Payment } from '../../../mocks/school'
+import { CLASS_LABELS, DUE_DATES, FEE_GRID, FEE_LABELS, OPTIONAL_FEE_KEYS, OPTIONAL_FEES, PEOPLE, type ClassLabel, type FeeLineKey, type OptionalFeeKey, type Student, type Payment } from '../../../mocks/school'
 import { shortDate, dateTime, formatFcfa, nowIso, formatNumber, fullName, LINE_ORDER, newReference, balance } from '../../../lib/finance'
 import { navigate, useStore } from '../../../lib/store'
 import { STATUS_LABELS } from '../../../lib/labels'
@@ -285,9 +285,10 @@ type StudentForm = {
   district: string
   secondPhone: string
   createAccount: boolean
+  optionalFees: OptionalFeeKey[]
 }
 
-const EMPTY_FORM: StudentForm = { name: '', firstNames: '', birthDate: '', gender: '', schoolClass: '', previousSchool: '', guardian: '', relationship: 'Père', phone: '', email: '', district: '', secondPhone: '', createAccount: true }
+const EMPTY_FORM: StudentForm = { name: '', firstNames: '', birthDate: '', gender: '', schoolClass: '', previousSchool: '', guardian: '', relationship: 'Père', phone: '', email: '', district: '', secondPhone: '', createAccount: true, optionalFees: [] }
 
 function EnrollmentWizard({ open, close }: { open: boolean; close: () => void }) {
   const { students, dispatch, announce } = useStore()
@@ -345,6 +346,7 @@ function EnrollmentWizard({ open, close }: { open: boolean; close: () => void })
         guardian: form.guardian.trim(),
         phone: form.phone.trim().startsWith('+') ? form.phone.trim() : `+229 ${form.phone.trim()}`,
         paid: { registration: 0, t1: 0, t2: 0, t3: 0, general: 0 },
+        optionalFees: OPTIONAL_FEE_KEYS.filter((key) => form.optionalFees.includes(key)),
         pending: true,
       }
       dispatch({ type: 'inscrire', student })
@@ -354,7 +356,13 @@ function EnrollmentWizard({ open, close }: { open: boolean; close: () => void })
   }
 
   const grid = form.schoolClass ? FEE_GRID[form.schoolClass as ClassLabel] : null
-  const total = grid ? Object.values(grid).reduce((s, n) => s + n, 0) : 0
+  const optionalTotal = form.optionalFees.reduce((sum, key) => sum + OPTIONAL_FEES[key], 0)
+  const total = grid ? Object.values(grid).reduce((s, n) => s + n, 0) + optionalTotal : 0
+
+  function toggleOptionalFee(key: OptionalFeeKey) {
+    const chosen = form.optionalFees.includes(key)
+    setForm({ ...form, optionalFees: chosen ? form.optionalFees.filter((k) => k !== key) : [...form.optionalFees, key] })
+  }
 
   return (
     <Modal open={open} close={finish} wide ariaLabel="Inscrire un élève">
@@ -466,13 +474,26 @@ function EnrollmentWizard({ open, close }: { open: boolean; close: () => void })
                 </div>
               </div>
               <ul className="frais-lignes">
-                {LINE_ORDER.map((key: FeeLineKey) => (
+                {LINE_ORDER.map((key) => (
                   <li key={key}>
                     <b>{FEE_LABELS[key]}</b>
                     <span className="chiffres">{formatFcfa(grid[key])}</span>
                   </li>
                 ))}
               </ul>
+              <fieldset className="frais-facultatifs">
+                <legend>Frais généraux facultatifs</legend>
+                {OPTIONAL_FEE_KEYS.map((key) => (
+                  <label key={key} className="case encadre">
+                    <input type="checkbox" checked={form.optionalFees.includes(key)} onChange={() => toggleOptionalFee(key)} />
+                    <span>
+                      <b>{FEE_LABELS[key]}</b>
+                      <small>Échéance le {shortDate(DUE_DATES[key])}</small>
+                    </span>
+                    <span className="chiffres">{formatFcfa(OPTIONAL_FEES[key])}</span>
+                  </label>
+                ))}
+              </fieldset>
               <div className="recap">
                 <span>Total de l'année</span>
                 <b className="chiffres">{formatFcfa(total)}</b>

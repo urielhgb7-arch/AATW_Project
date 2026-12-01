@@ -11,6 +11,8 @@ import {
   SCHOOL,
   FEE_GRID,
   FEE_LABELS,
+  OPTIONAL_FEE_KEYS,
+  OPTIONAL_FEES,
   PEOPLE,
   REVENUE,
   USERS,
@@ -588,6 +590,7 @@ function NewRequest({ open, close }: { open: boolean; close: () => void }) {
                 amount: value,
                 reason: reason.trim(),
                 status: 'requested',
+                requestedBy: PEOPLE.accountant.name,
               },
             })
             announce(`Demande transmise à ${PEOPLE.admin.name}.`)
@@ -659,7 +662,12 @@ function Decision({ request, role, close }: { request: Refund | null; role: Role
   const [rejecting, setRejecting] = useState(false)
   const [note, setNote] = useState('')
   const [settle, setSettle] = useState<RefundStatus | null>(null)
-  const canDecide = role === 'admin' && request?.status === 'requested'
+  const [providerRef, setProviderRef] = useState('')
+  const me = role === 'admin' ? PEOPLE.admin.name : PEOPLE.accountant.name
+  // Qui a demandé ne valide pas : le contrat répond 403 dans ce cas.
+  const ownRequest = request?.requestedBy === me
+  const canDecide = role === 'admin' && request?.status === 'requested' && !ownRequest
+  const canTransfer = (role === 'admin' || role === 'accountant') && request?.status === 'approved'
 
   function finish() {
     close()
@@ -667,6 +675,7 @@ function Decision({ request, role, close }: { request: Refund | null; role: Role
       setRejecting(false)
       setNote('')
       setSettle(null)
+      setProviderRef('')
     }, 300)
   }
 
@@ -679,16 +688,27 @@ function Decision({ request, role, close }: { request: Refund | null; role: Role
     }, 650)
   }
 
+  function transfer() {
+    if (!request) return
+    dispatch({ type: 'traiter', reference: request.reference, by: me, providerRef: providerRef.trim() })
+    announce(`${request.reference} versé au parent, référence ${providerRef.trim()}.`)
+    setProviderRef('')
+  }
+
   const steps = request
     ? [
-        { title: 'Demandée par la comptabilité', detail: shortDate(request.date), done: true },
+        { title: 'Demandée', detail: `${request.requestedBy} · ${shortDate(request.date)}`, done: true },
         {
           title: request.status === 'rejected' ? 'Refusée par la direction' : 'Validée par la direction',
           detail: request.decision ? `${request.decision.by} · ${shortDate(request.decision.date)}` : 'En attente',
           done: !!request.decision,
           rejecting: request.status === 'rejected',
         },
-        { title: 'Versée au parent', detail: request.status === 'processed' ? 'Virement Mobile Money effectué' : 'À venir', done: request.status === 'processed' },
+        {
+          title: 'Versée au parent',
+          detail: request.transfer ? `${request.transfer.by} · ${shortDate(request.transfer.date)} · ${request.transfer.providerRef}` : 'À venir',
+          done: request.status === 'processed',
+        },
       ]
     : []
 
@@ -759,6 +779,25 @@ function Decision({ request, role, close }: { request: Refund | null; role: Role
                   </button>
                 </div>
               )}
+            </div>
+          )}
+          {role === 'admin' && request.status === 'requested' && ownRequest && (
+            <p className="encart">
+              <Icon name="alert" size={16} /> Vous avez créé cette demande : une autre personne habilitée doit la valider.
+            </p>
+          )}
+          {canTransfer && (
+            <div className="decision-actions">
+              <label className="champ">
+                <span>Référence du virement Mobile Money</span>
+                <input className="saisie" value={providerRef} onChange={(e) => setProviderRef(e.target.value)} placeholder="Ex. TRF-MTN-250422-0001" />
+                <small>Obligatoire : elle figure sur le relevé de l'opérateur.</small>
+              </label>
+              <div className="decision-boutons">
+                <button type="button" className="bouton plein" disabled={providerRef.trim().length < 6} onClick={transfer}>
+                  <Icon name="send" /> Marquer comme versé
+                </button>
+              </div>
             </div>
           )}
           {role === 'accountant' && request.status === 'requested' && (
@@ -881,6 +920,19 @@ export function SettingsPage() {
                     {CLASS_LABELS.map((c) => (
                       <td key={c} className="droite chiffres">
                         {formatFcfa(FEE_GRID[c][key])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                {OPTIONAL_FEE_KEYS.map((key) => (
+                  <tr key={key}>
+                    <td className="fort">
+                      {FEE_LABELS[key]} <small>facultatif</small>
+                    </td>
+                    <td className="chiffres">{shortDate(DUE_DATES[key])}</td>
+                    {CLASS_LABELS.map((c) => (
+                      <td key={c} className="droite chiffres">
+                        {formatFcfa(OPTIONAL_FEES[key])}
                       </td>
                     ))}
                   </tr>

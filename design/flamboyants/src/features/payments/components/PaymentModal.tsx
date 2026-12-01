@@ -332,9 +332,11 @@ function Waiting({
 
 // ─── Reçu ────────────────────────────────────────────────────────────────
 
-function Success({ payment, student: initialStudent, close }: { payment: Payment; student: Student; close: () => void }) {
-  // Le dossier tel qu'il est après l'imputation, pas celui d'avant le paiement.
-  const student = useStore().student(initialStudent.id) ?? initialStudent
+function Success({ payment: sentPayment, student: initialStudent, close }: { payment: Payment; student: Student; close: () => void }) {
+  // Le dossier et le paiement tels qu'ils sont après l'imputation, répartition comprise.
+  const store = useStore()
+  const student = store.student(initialStudent.id) ?? initialStudent
+  const payment = store.payments.find((p) => p.reference === sentPayment.reference) ?? sentPayment
   const frozen = queryParam('etape') === 'succes' && queryParam('t') !== null ? Number(queryParam('t')) : null
   const t = useClock(1.8, true, frozen)
   const exit = track(t, 0.15, 0.9, EASE_OUT)

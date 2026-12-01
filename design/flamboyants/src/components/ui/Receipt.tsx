@@ -1,7 +1,7 @@
 // Le reçu : un ticket dentelé, et un cachet qui se pose dessus.
 // `pose` va de 0 à 1 et règle l'arrivée du cachet ; à 1 il est appliqué.
 import { SCHOOL, FEE_LABELS, type Payment } from '../../mocks/school'
-import { dateTime, formatFcfa } from '../../lib/finance'
+import { dateTime, formatFcfa, formatNumber } from '../../lib/finance'
 import { Flower } from './Flower'
 
 type Props = {
@@ -17,7 +17,10 @@ export function Receipt({ payment, studentName, schoolClass, settle = 1, exit = 
     ['Référence', payment.reference],
     ['Date', dateTime(payment.date)],
     ['Élève', schoolClass ? `${studentName} · ${schoolClass}` : studentName],
-    ['Ligne', FEE_LABELS[payment.line]],
+    // Un règlement qui déborde sur la ligne suivante montre sa répartition.
+    payment.allocations && payment.allocations.length > 1
+      ? ['Imputation', payment.allocations.map((a) => `${FEE_LABELS[a.line]} ${formatNumber(a.amount)}`).join(' · ')]
+      : ['Ligne', FEE_LABELS[payment.line]],
     ['Mode', payment.operator],
   ]
   if (payment.agent) details.push(['Encaissé par', payment.agent])

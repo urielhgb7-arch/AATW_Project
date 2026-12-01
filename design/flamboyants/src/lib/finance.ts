@@ -4,8 +4,10 @@ import {
   DUE_DATES,
   SCHOOL,
   FEE_GRID,
+  OPTIONAL_FEES,
   FEE_LABELS,
   type FeeLineKey,
+  type MandatoryFeeKey,
   type Student,
   type Payment,
   type Refund,
@@ -55,7 +57,16 @@ function daysBetween(from: string, until: string) {
   return Math.round(ms / 86_400_000)
 }
 
-export const LINE_ORDER: FeeLineKey[] = ['registration', 't1', 'general', 't2', 't3']
+export const LINE_ORDER: MandatoryFeeKey[] = ['registration', 't1', 'general', 't2', 't3']
+
+/** Les lignes de l'élève dans l'ordre des échéances : les obligatoires, puis les facultatives qu'il a choisies. */
+export function lineKeysOf(student: Student): FeeLineKey[] {
+  return [...LINE_ORDER, ...(student.optionalFees ?? [])]
+}
+
+export function dueOf(student: Student, key: FeeLineKey): number {
+  return key in OPTIONAL_FEES ? OPTIONAL_FEES[key as keyof typeof OPTIONAL_FEES] : FEE_GRID[student.schoolClass][key as MandatoryFeeKey]
+}
 
 export type FeeLineStatus = 'paid' | 'partial' | 'overdue' | 'upcoming'
 
@@ -72,10 +83,9 @@ export type FeeLine = {
 }
 
 export function feeLines(student: Student): FeeLine[] {
-  const grid = FEE_GRID[student.schoolClass]
-  return LINE_ORDER.map((key) => {
-    const due = grid[key]
-    const paid = student.paid[key]
+  return lineKeysOf(student).map((key) => {
+    const due = dueOf(student, key)
+    const paid = student.paid[key] ?? 0
     const remaining = due - paid
     const pastDue = DUE_DATES[key] <= SCHOOL.today
     let state: FeeLineStatus = 'upcoming'

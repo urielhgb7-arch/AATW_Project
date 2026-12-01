@@ -5,7 +5,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import {
   STUDENTS,
   SCHOOL,
-  FEE_GRID,
   PAYMENTS,
   REFUNDS,
   type FeeLineKey,
@@ -14,6 +13,7 @@ import {
   type Refund,
   type RefundStatus,
 } from '../mocks/school'
+import { dueOf, lineKeysOf } from './finance'
 
 type State = {
   students: Student[]
@@ -28,15 +28,18 @@ type Action =
   | { type: 'inscrire'; student: Student }
   | { type: 'demander'; request: Refund }
   | { type: 'decider'; reference: string; status: RefundStatus; by: string; note?: string }
+  | { type: 'traiter'; reference: string; by: string; providerRef: string }
   | { type: 'relancer'; studentId: string; when: string }
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'payer': {
-      const { payment } = action
+      let payment = action.payment
       const students = state.students.map((student) => {
         if (student.id !== payment.studentId) return student
-        return allocate(student, payment.line, payment.amount)
+        const result = allocate(student, payment.line, payment.amount)
+        payment = { ...payment, allocations: result.allocations }
+        return result.student
       })
       return { ...state, students, payments: [payment, ...state.payments], fresh: [payment.reference] }
     }
@@ -53,6 +56,15 @@ function reduce(state: State, action: Action): State {
             : r
         ),
       }
+    case 'traiter':
+      return {
+        ...state,
+        refunds: state.refunds.map((r) =>
+          r.reference === action.reference
+            ? { ...r, status: 'processed', transfer: { by: action.by, date: SCHOOL.today, providerRef: action.providerRef } }
+            : r
+        ),
+      }
     case 'relancer':
       return { ...state, reminders: { ...state.reminders, [action.studentId]: action.when } }
   }
@@ -60,25 +72,24 @@ function reduce(state: State, action: Action): State {
 
 /**
  * Un règlement s'impute sur la ligne choisie ; ce qui dépasse descend sur les
- * lignes suivantes dans l'ordre des échéances. Rien ne se perd.
+ * lignes suivantes dans l'ordre des échéances. Rien ne se perd, et la répartition
+ * est gardée sur le paiement, comme les allocations de l'API.
  */
-function allocate(student: Student, line: FeeLineKey, amount: number): Student {
-  const order: FeeLineKey[] = [line, ...(['registration', 't1', 'general', 't2', 't3'] as FeeLineKey[]).filter((c) => c !== line)]
+function allocate(student: Student, line: FeeLineKey, amount: number) {
+  const order = [line, ...lineKeysOf(student).filter((key) => key !== line)]
   const paid = { ...student.paid }
+  const allocations: { line: FeeLineKey; amount: number }[] = []
   let remaining = amount
   for (const key of order) {
     if (remaining <= 0) break
-    const due = feeGridOf(student)[key]
-    const missing = due - paid[key]
-    const paidNow = Math.min(missing, remaining)
-    paid[key] += paidNow
+    const paidNow = Math.min(dueOf(student, key) - (paid[key] ?? 0), remaining)
+    if (paidNow <= 0) continue
+    paid[key] = (paid[key] ?? 0) + paidNow
+    allocations.push({ line: key, amount: paidNow })
     remaining -= paidNow
   }
-  return { ...student, paid, pending: student.pending && paid.registration < feeGridOf(student).registration }
-}
-
-function feeGridOf(student: Student) {
-  return FEE_GRID[student.schoolClass]
+  const pending = student.pending && paid.registration < dueOf(student, 'registration')
+  return { student: { ...student, paid, pending }, allocations }
 }
 
 type StoreValue = State & {

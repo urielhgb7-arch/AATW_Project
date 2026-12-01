@@ -792,6 +792,27 @@
   grid-template-columns: 1fr auto;
   padding: 10px 0;
 }
+/* Les frais généraux facultatifs : une ligne cochable par frais, le montant à droite. */
+.frais-facultatifs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.frais-facultatifs legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gris);
+}
+.frais-facultatifs .case.encadre {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: 12px 16px;
+}
 
 /* ─── Guichet ─────────────────────────────────────────────────────────── */
 .guichet {

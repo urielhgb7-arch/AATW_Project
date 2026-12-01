@@ -35,6 +35,16 @@ Calquée sur le socle de la SPA (`frontend/src`, US-07) pour que les écrans s'y
 - Les adresses restent en français, comme `/connexion` dans le socle : `#/comptabilite`, `#/administration`,
   `#/secretariat`, `#/parent`. Les classes CSS et les paramètres de vérification aussi.
 
+## Règles métier reprises du contrat
+
+- **Frais généraux facultatifs (US-16)** : cantine, transport et tenue se cochent à l'étape 3 de l'inscription
+  (`optional_fee_type_ids`) ; ils deviennent des lignes du dossier et sont listés dans Paramètres, Frais et tranches.
+- **Remboursement** : demandé, puis approuvé ou refusé par la direction (motif obligatoire), puis versé avec la
+  référence du virement (`/refunds/{id}/process`, `provider_ref`), par la direction ou la comptabilité.
+  Qui a créé la demande ne peut pas l'approuver (403 dans le contrat) : voir RMB-0258, créée par la direction.
+- **Répartition d'un paiement** : un règlement qui dépasse la ligne choisie descend sur les suivantes ; la répartition
+  est gardée sur le paiement (`allocations`) et imprimée sur le reçu.
+
 ## Figer un état pour le regarder
 
 | Adresse | État |

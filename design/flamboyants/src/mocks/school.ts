@@ -1,5 +1,5 @@
 // Le contenu du portail, séparé du rendu. Chaque total affiché ailleurs se
-// recalcule à partir d'ici (lib/calculs.ts) : aucun chiffre n'est écrit en dur
+// recalcule à partir d'ici (lib/finance.ts) : aucun chiffre n'est écrit en dur
 // dans une page.
 
 export type Role = 'guardian' | 'secretary' | 'accountant' | 'admin'
@@ -20,7 +20,13 @@ export const PEOPLE: Record<Role, { name: string; jobTitle: string; email: strin
   admin: { name: 'Denise Ahouansou', jobTitle: 'Administratrice', email: 'direction@lesflamboyants.bj' },
 }
 
-export type FeeLineKey = 'registration' | 't1' | 't2' | 't3' | 'general'
+/** Les frais que chaque élève doit, selon sa classe. */
+export type MandatoryFeeKey = 'registration' | 't1' | 't2' | 't3' | 'general'
+
+/** Les frais généraux facultatifs, cochés à l'inscription (US-16, optional_fee_type_ids). */
+export type OptionalFeeKey = 'canteen' | 'transport' | 'uniform'
+
+export type FeeLineKey = MandatoryFeeKey | OptionalFeeKey
 
 export const FEE_LABELS: Record<FeeLineKey, string> = {
   registration: "Frais d'inscription",
@@ -28,7 +34,19 @@ export const FEE_LABELS: Record<FeeLineKey, string> = {
   t2: 'Tranche 2',
   t3: 'Tranche 3',
   general: 'Frais généraux',
+  canteen: 'Cantine scolaire',
+  transport: 'Transport scolaire',
+  uniform: 'Tenue scolaire',
 }
+
+/** Même montant pour toutes les classes. */
+export const OPTIONAL_FEES: Record<OptionalFeeKey, number> = {
+  canteen: 90000,
+  transport: 75000,
+  uniform: 25000,
+}
+
+export const OPTIONAL_FEE_KEYS = Object.keys(OPTIONAL_FEES) as OptionalFeeKey[]
 
 /** Les échéances de l'année, communes à toutes les classes. */
 export const DUE_DATES: Record<FeeLineKey, string> = {
@@ -37,12 +55,15 @@ export const DUE_DATES: Record<FeeLineKey, string> = {
   general: '2024-09-30',
   t2: '2025-01-15',
   t3: '2025-04-30',
+  canteen: '2024-09-30',
+  transport: '2024-09-30',
+  uniform: '2024-09-30',
 }
 
 export type ClassLabel = '6ème A' | '3ème B' | 'Terminale D'
 
 /** La grille des frais par classe, en FCFA. */
-export const FEE_GRID: Record<ClassLabel, Record<FeeLineKey, number>> = {
+export const FEE_GRID: Record<ClassLabel, Record<MandatoryFeeKey, number>> = {
   '6ème A': { registration: 35000, t1: 75000, t2: 85000, t3: 55000, general: 25000 },
   '3ème B': { registration: 35000, t1: 75000, t2: 85000, t3: 75000, general: 25000 },
   'Terminale D': { registration: 35000, t1: 75000, t2: 80000, t3: 70000, general: 25000 },
@@ -59,7 +80,9 @@ export type Student = {
   guardian: string
   phone: string
   /** Ce qui a été réglé sur chaque ligne de frais. */
-  paid: Record<FeeLineKey, number>
+  paid: Record<MandatoryFeeKey, number> & Partial<Record<OptionalFeeKey, number>>
+  /** Les frais facultatifs choisis à l'inscription. */
+  optionalFees?: OptionalFeeKey[]
   pending?: boolean
 }
 
@@ -137,6 +160,8 @@ export type Payment = {
   operator: Operator
   status: 'succeeded' | 'pending' | 'failed'
   agent?: string
+  /** La répartition du montant sur les lignes (allocations). Absente : tout est allé sur `line`. */
+  allocations?: { line: FeeLineKey; amount: number }[]
 }
 
 export const PAYMENTS: Payment[] = [
@@ -163,15 +188,19 @@ export type Refund = {
   amount: number
   reason: string
   status: RefundStatus
+  /** Qui a créé la demande : cette personne ne peut pas l'approuver (403 dans le contrat). */
+  requestedBy: string
   decision?: { by: string; date: string; note?: string }
+  /** Le virement au parent, avec la référence de l'opérateur (provider_ref). */
+  transfer?: { by: string; date: string; providerRef: string }
 }
 
 export const REFUNDS: Refund[] = [
-  { reference: 'RMB-0259', date: '2025-04-22', guardian: 'Mawuli Houénou', studentId: 'kossi', payment: 'MOMO-241003-2147', amount: 20000, reason: 'Double débit constaté sur le relevé MTN du parent.', status: 'requested' },
-  { reference: 'RMB-0258', date: '2025-04-09', guardian: 'Mawuli Houénou', studentId: 'senami', payment: 'MOMO-250115-4782', amount: 25000, reason: 'Sortie pédagogique annulée, participation à rendre.', status: 'requested' },
-  { reference: 'RMB-0257', date: '2025-04-16', guardian: 'Codjo Agbodjan', studentId: 'adjovi', payment: 'MOMO-250412-6301', amount: 15000, reason: 'Trop-perçu sur la tranche 3.', status: 'approved', decision: { by: 'Denise Ahouansou', date: '2025-04-17' } },
-  { reference: 'RMB-0254', date: '2025-04-09', guardian: 'Marcellin Aïssi', studentId: 'grace', payment: 'MOMO-250408-5418', amount: 35000, reason: 'Changement d’établissement en cours d’année.', status: 'processed', decision: { by: 'Denise Ahouansou', date: '2025-04-10' } },
-  { reference: 'RMB-0249', date: '2025-04-03', guardian: 'Séraphine Dossou', studentId: 'koffi', payment: 'MOMO-250402-4072', amount: 20000, reason: 'Demande sans justificatif.', status: 'rejected', decision: { by: 'Denise Ahouansou', date: '2025-04-04', note: 'Aucun double débit sur le relevé opérateur.' } },
+  { reference: 'RMB-0259', date: '2025-04-22', guardian: 'Mawuli Houénou', studentId: 'kossi', payment: 'MOMO-241003-2147', amount: 20000, reason: 'Double débit constaté sur le relevé MTN du parent.', status: 'requested', requestedBy: 'Armand Gbaguidi' },
+  { reference: 'RMB-0258', date: '2025-04-09', guardian: 'Mawuli Houénou', studentId: 'senami', payment: 'MOMO-250115-4782', amount: 25000, reason: 'Sortie pédagogique annulée, participation à rendre.', status: 'requested', requestedBy: 'Denise Ahouansou' },
+  { reference: 'RMB-0257', date: '2025-04-16', guardian: 'Codjo Agbodjan', studentId: 'adjovi', payment: 'MOMO-250412-6301', amount: 15000, reason: 'Trop-perçu sur la tranche 3.', status: 'approved', requestedBy: 'Armand Gbaguidi', decision: { by: 'Denise Ahouansou', date: '2025-04-17' } },
+  { reference: 'RMB-0254', date: '2025-04-09', guardian: 'Marcellin Aïssi', studentId: 'grace', payment: 'MOMO-250408-5418', amount: 35000, reason: 'Changement d’établissement en cours d’année.', status: 'processed', requestedBy: 'Armand Gbaguidi', decision: { by: 'Denise Ahouansou', date: '2025-04-10' }, transfer: { by: 'Armand Gbaguidi', date: '2025-04-10', providerRef: 'TRF-MTN-250410-1742' } },
+  { reference: 'RMB-0249', date: '2025-04-03', guardian: 'Séraphine Dossou', studentId: 'koffi', payment: 'MOMO-250402-4072', amount: 20000, reason: 'Demande sans justificatif.', status: 'rejected', requestedBy: 'Armand Gbaguidi', decision: { by: 'Denise Ahouansou', date: '2025-04-04', note: 'Aucun double débit sur le relevé opérateur.' } },
 ]
 
 /** Les recettes encaissées, mois par mois, en FCFA. Le registre du comptable. */
