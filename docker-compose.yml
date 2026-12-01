@@ -8,6 +8,7 @@ x-php: &php
   working_dir: /var/www/backend
   volumes:
     - ./backend:/var/www/backend
+    - vendor:/var/www/backend/vendor # dépendances dans un volume : rapide sous Windows, et séparées du vendor de l'hôte
   environment:
     DB_HOST: postgres
     DB_PASSWORD: secret
@@ -50,10 +51,10 @@ services:
         condition: service_started
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/api/v1/ping') ? 0 : 1);"]
-      interval: 5s
-      timeout: 3s
+      interval: 10s
+      timeout: 10s
       retries: 10
-      start_period: 180s # le premier lancement installe les dépendances Composer
+      start_period: 300s # le premier lancement installe les dépendances Composer
 
   worker:
     <<: *php
@@ -65,3 +66,4 @@ services:
 
 volumes:
   pgdata:
+  vendor:
