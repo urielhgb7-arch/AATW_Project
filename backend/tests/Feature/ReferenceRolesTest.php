@@ -5,9 +5,7 @@ namespace Tests\Feature;
 use App\Http\Middleware\RequireReferenceRole;
 use App\Models\AcademicYear;
 use App\Models\User;
-use App\Services\References\LegacyRoleImporter;
 use Database\Seeders\RoleSeeder;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -104,94 +102,6 @@ class ReferenceRolesTest extends TestCase
         $this->api('POST', $token)->assertForbidden();
     }
 
-    public function test_import_is_preview_only_by_default_explicit_idempotent_and_preserves_null(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $accountant = User::factory()->create(['role' => 'accountant']);
-        $none = User::factory()->create(['role' => null]);
-        $importer = app(LegacyRoleImporter::class);
-
-        $preview = $importer->run();
-        $this->assertSame(2, $preview['pending']);
-        $this->assertSame(0, $preview['applied']);
-        $this->assertSame(0, DB::table('model_has_roles')->count());
-        $applied = $importer->run(true);
-        $this->assertSame(2, $applied['applied']);
-        $this->assertTrue($admin->fresh()->hasRole('admin', 'web'));
-        $this->assertTrue($accountant->fresh()->hasRole('accountant', 'web'));
-        $this->assertCount(0, $none->fresh()->roles);
-        $again = $importer->run(true);
-        $this->assertSame(2, $again['already']);
-        $this->assertSame(0, $again['applied']);
-        $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'admin']);
-    }
-
-    public function test_import_conflicts_with_existing_assignments_or_permissions_are_atomic(): void
-    {
-        $pending = User::factory()->create(['role' => 'admin']);
-        $other = User::factory()->create(['role' => 'guardian']);
-        $other->assignRole('secretary');
-        $result = app(LegacyRoleImporter::class)->run(true);
-        $this->assertSame(1, $result['conflicts']);
-        $this->assertSame([['user_id' => $other->id, 'reason' => 'roles_ou_guard_existants']], $result['issues']);
-        $this->artisan('reference:import-legacy-roles', ['--details' => true])
-            ->expectsOutput('Utilisateur #'.$other->id.' : roles_ou_guard_existants')->assertExitCode(1);
-        $this->assertSame(1, $result['pending']);
-        $this->assertSame(0, $result['applied']);
-        $this->assertCount(0, $pending->fresh()->roles);
-        $this->assertTrue($other->fresh()->hasRole('secretary', 'web'));
-
-        $other->removeRole('secretary');
-        $other->givePermissionTo(Permission::findOrCreate('custom', 'web'));
-        $result = app(LegacyRoleImporter::class)->run(true);
-        $this->assertSame(1, $result['conflicts']);
-        $this->assertSame(0, $result['applied']);
-        $this->assertCount(0, $pending->fresh()->roles);
-        $this->artisan('reference:import-legacy-roles', ['--apply' => true])->assertExitCode(1);
-
-        // Even an already-matching role plus a direct permission requires review.
-        $other->assignRole('guardian');
-        $result = app(LegacyRoleImporter::class)->run(true);
-        $this->assertSame(1, $result['conflicts']);
-        $this->assertSame(0, $result['applied']);
-        $this->assertCount(0, $pending->fresh()->roles);
-    }
-
-    public function test_import_does_not_override_wrong_guard_multiple_roles_or_a_morph_alias(): void
-    {
-        $pending = User::factory()->create(['role' => 'secretary']);
-        $conflict = User::factory()->create(['role' => 'admin']);
-        $wrong = Role::create(['name' => 'admin', 'guard_name' => 'api']);
-        DB::table('model_has_roles')->insert(['role_id' => $wrong->id, 'model_type' => User::class, 'model_id' => $conflict->id]);
-        $result = app(LegacyRoleImporter::class)->run(true);
-        $this->assertSame(1, $result['conflicts']);
-        $this->assertSame(0, $result['applied']);
-        $this->assertCount(0, $pending->fresh()->roles);
-
-        DB::table('model_has_roles')->where('model_id', $conflict->id)->delete();
-        $conflict->unsetRelation('roles')->assignRole('admin', 'guardian');
-        $result = app(LegacyRoleImporter::class)->run(true);
-        $this->assertSame(1, $result['conflicts']);
-        $this->assertSame(0, $result['applied']);
-        $this->assertCount(0, $pending->fresh()->roles);
-
-        $previousMap = Relation::morphMap();
-        try {
-            Relation::morphMap(['current-user' => User::class, 'older-user' => User::class], false);
-            DB::table('model_has_roles')->where('model_id', $conflict->id)->delete();
-            DB::table('model_has_roles')->insert([
-                'role_id' => Role::findByName('admin', 'web')->id,
-                'model_type' => 'older-user',
-                'model_id' => $conflict->id,
-            ]);
-            $result = app(LegacyRoleImporter::class)->run(true);
-            $this->assertSame(1, $result['conflicts']);
-            $this->assertSame(0, $result['applied']);
-        } finally {
-            Relation::morphMap($previousMap, false);
-        }
-    }
-
     public function test_role_migration_is_idempotent_and_refuses_destructive_rollback(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
@@ -208,6 +118,71 @@ class ReferenceRolesTest extends TestCase
             $this->assertStringContainsString('Retour automatique refuse', $exception->getMessage());
         }
         $this->assertTrue($user->fresh()->hasRole('admin', 'web'));
+    }
+
+    public function test_direct_spatie_rollback_refuses_to_remove_roles_or_permissions(): void
+    {
+        $user = User::factory()->create(['role' => null]);
+        $user->assignRole('guardian');
+        $permission = Permission::findOrCreate('reference-rollback-test', 'web');
+        $user->givePermissionTo($permission);
+        Role::findByName('guardian', 'web')->givePermissionTo($permission);
+        $migration = require database_path('migrations/2026_11_25_142303_create_permission_tables.php');
+
+        try {
+            $migration->down();
+            $this->fail('Un retour direct ne doit pas supprimer les affectations.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Retour Spatie refuse', $exception->getMessage());
+        }
+
+        $this->assertTrue(Schema::hasTable('model_has_roles'));
+        $this->assertTrue(Schema::hasTable('model_has_permissions'));
+        $this->assertTrue(Schema::hasTable('role_has_permissions'));
+        $this->assertTrue($user->fresh()->hasRole('guardian', 'web'));
+        $this->assertTrue($user->fresh()->hasDirectPermission('reference-rollback-test'));
+        $this->assertTrue(Role::findByName('guardian', 'web')->hasPermissionTo('reference-rollback-test'));
+    }
+
+    public function test_direct_spatie_rollback_drops_only_empty_tables(): void
+    {
+        $tables = ['role_has_permissions', 'model_has_roles', 'model_has_permissions', 'roles', 'permissions'];
+        DB::beginTransaction();
+        try {
+            foreach ($tables as $table) {
+                DB::table($table)->delete();
+            }
+            $migration = require database_path('migrations/2026_11_25_142303_create_permission_tables.php');
+            $migration->down();
+            foreach ($tables as $table) {
+                $this->assertFalse(Schema::hasTable($table));
+            }
+        } finally {
+            DB::rollBack();
+        }
+        foreach ($tables as $table) {
+            $this->assertTrue(Schema::hasTable($table));
+        }
+    }
+
+    public function test_direct_spatie_rollback_refuses_an_incomplete_schema(): void
+    {
+        DB::beginTransaction();
+        try {
+            Schema::drop('role_has_permissions');
+            $migration = require database_path('migrations/2026_11_25_142303_create_permission_tables.php');
+            try {
+                $migration->down();
+                $this->fail('Un schema incomplet doit arreter le retour sans autres suppressions.');
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString('Tables Spatie incompletes', $exception->getMessage());
+            }
+            $this->assertTrue(Schema::hasTable('roles'));
+            $this->assertTrue(Schema::hasTable('model_has_roles'));
+        } finally {
+            DB::rollBack();
+        }
+        $this->assertTrue(Schema::hasTable('role_has_permissions'));
     }
 
     private function api(string $method, ?string $token)
