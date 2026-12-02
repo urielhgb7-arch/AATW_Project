@@ -40,7 +40,8 @@ class PaymentAllocationDeletionTest extends TestCase
             DB::transaction(fn () => DB::table($table)->where('id', $allocation->getAttribute($foreignKey))->delete());
             $this->fail("The {$constraint} constraint did not prevent deletion.");
         } catch (QueryException $exception) {
-            $this->assertSame('23503', $exception->errorInfo[0] ?? null);
+            // 23503 (PostgreSQL ≤ 16) ou 23001 (versions récentes) : suppression refusée par la clé étrangère.
+            $this->assertContains($exception->errorInfo[0] ?? null, ['23503', '23001']);
             $this->assertStringContainsString($constraint, $exception->getMessage());
         }
 
