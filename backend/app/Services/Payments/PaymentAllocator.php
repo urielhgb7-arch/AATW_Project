@@ -9,7 +9,7 @@ use App\Models\FeeType;
 use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\StudentFee;
-use Carbon\CarbonImmutable;
+use App\Support\BusinessDate;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use ValueError;
@@ -152,7 +152,7 @@ final class PaymentAllocator
                 throw new PaymentAllocationException('insufficient_balance', 'Le solde ouvert ne couvre pas entièrement le paiement.');
             }
 
-            $today = CarbonImmutable::now('Africa/Porto-Novo')->toDateString();
+            $today = BusinessDate::today();
             $created = collect();
             foreach ($plan as [$fee, $allocated]) {
                 $paid = $fee->amount_paid + $allocated;

@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\StudentFee;
 use App\Services\Payments\PaymentAllocationIntent;
+use App\Services\Payments\PaymentAllocator;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\DisposablePostgres;
@@ -149,6 +150,64 @@ class PaymentAllocatorConcurrencyTest extends TestCase
         $this->assertDatabaseHas('payment_reconciliation_cases', ['reason' => 'insufficient_balance']);
         $this->assertDatabaseCount('payment_reconciliation_observations', 1);
         $this->assertSame(1, Payment::query()->where('status', 'pending')->count());
+    }
+
+    public function test_complete_payment_before_a_simulated_overdue_marker_is_not_overwritten(): void
+    {
+        [$enrollment, $fee] = $this->fixture(100);
+        $fee->update(['due_date' => '2000-01-01']);
+        $payment = $this->payment($enrollment, 100);
+
+        DB::beginTransaction();
+        app(PaymentAllocator::class)->allocate($payment);
+        $worker = $this->spawn('mark-overdue-probe', $fee->id);
+        $this->assertWorkersWaitForThisConnection([$worker]);
+        DB::commit();
+
+        $this->assertSame('unchanged', $this->finish($worker)['outcome']);
+        $this->assertSame(100, $fee->fresh()->amount_paid);
+        $this->assertSame(StudentFeeStatus::Paid, $fee->fresh()->status);
+        $this->assertSame(100, (int) $payment->allocations()->sum('amount'));
+    }
+
+    public function test_partial_payment_after_a_simulated_overdue_transition_remains_overdue(): void
+    {
+        [$enrollment, $fee] = $this->fixture(100);
+        $fee->update(['due_date' => '2000-01-01']);
+        $payment = $this->payment($enrollment, 40);
+
+        DB::beginTransaction();
+        Enrollment::query()->whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
+        $lockedFee = StudentFee::query()->whereKey($fee->id)->lockForUpdate()->firstOrFail();
+        $lockedFee->update(['status' => StudentFeeStatus::Overdue]);
+        $worker = $this->spawn('allocate', $payment->id);
+        $this->assertWorkersWaitForThisConnection([$worker]);
+        DB::commit();
+
+        $this->assertSame('allocated', $this->finish($worker)['outcome']);
+        $this->assertSame(40, $fee->fresh()->amount_paid);
+        $this->assertSame(StudentFeeStatus::Overdue, $fee->fresh()->status);
+        $this->assertSame(40, (int) $payment->allocations()->sum('amount'));
+    }
+
+    public function test_complete_payment_after_a_simulated_overdue_transition_marks_the_fee_paid(): void
+    {
+        [$enrollment, $fee] = $this->fixture(100);
+        $fee->update(['due_date' => '2000-01-01']);
+        $payment = $this->payment($enrollment, 100);
+
+        DB::beginTransaction();
+        Enrollment::query()->whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
+        $lockedFee = StudentFee::query()->whereKey($fee->id)->lockForUpdate()->firstOrFail();
+        $lockedFee->update(['status' => StudentFeeStatus::Overdue]);
+        $worker = $this->spawn('allocate', $payment->id);
+        $this->assertWorkersWaitForThisConnection([$worker]);
+        DB::commit();
+
+        $this->assertSame('allocated', $this->finish($worker)['outcome']);
+        $this->assertSame(100, $fee->fresh()->amount_paid);
+        $this->assertSame(StudentFeeStatus::Paid, $fee->fresh()->status);
+        $this->assertSame(100, (int) $payment->allocations()->sum('amount'));
     }
 
     public function test_concurrent_insertion_makes_kind_change_wait_and_return_validation_error(): void
