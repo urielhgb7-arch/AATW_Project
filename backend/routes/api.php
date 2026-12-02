@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuditLogController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -41,6 +42,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
 
     // --- US-34 / US-35 / US-36 Statistiques et exports (Stane, Amos, Elziana)
+
+    // --- US-27 Journal d'audit (Laurel) ----------------------------------
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])
+        ->middleware('role:admin')
+        ->name('api.audit-logs.index');
 });
 
 // --- US-18 Webhook Mobile Money (Gloria) — hors auth, vérifié par signature
