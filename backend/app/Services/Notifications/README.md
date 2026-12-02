@@ -96,30 +96,6 @@ Laravel pour la cloche in-app (US-42 côté frontend).
 - Un worker de queue doit tourner (`php artisan queue:work`) : les envois sont
   asynchrones.
 
-## US-39 — Historique des notifications
-
-`GET /api/v1/notifications` — liste paginée de `notification_logs`, réservée
-aux rôles `admin` et `accountant`. Un `guardian` ne voit que les lignes de son
-propre compte.
-
-| Paramètre | Effet |
-| --- | --- |
-| `guardian_id` | un parent précis |
-| `channel` | `email`, `in_app` ou `sms` |
-| `status` | `queued`, `sent` ou `failed` |
-| `template_key` | `payment_succeeded`, `payment_failed`, `refund_processed`… |
-| `from` / `to` | période (`YYYY-MM-DD`) |
-| `q` | recherche sur le nom ou l'e-mail du parent |
-| `per_page` | 1 à 100 (25 par défaut) |
-
-```bash
-curl -H "Authorization: Bearer <token>" \
-  "https://recette.scolarite.example/api/v1/notifications?channel=email&status=failed&from=2026-11-01"
-```
-
-Réponse : `data` (les lignes avec leur parent), `links` et `meta`
-(pagination). Le secrétariat reçoit un `403`.
-
 ## Provider
 
 `App\Providers\NotificationServiceProvider` est déclaré dans
