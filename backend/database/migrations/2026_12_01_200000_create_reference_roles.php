@@ -27,13 +27,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        // A normal rollback must not continue to Spatie's table-drop migration
-        // while roles or permissions may have been assigned since installation.
-        $names = config('permission.table_names');
-        foreach (['roles', 'permissions', 'model_has_roles', 'model_has_permissions', 'role_has_permissions'] as $key) {
-            if (DB::table($names[$key])->exists()) {
-                throw new RuntimeException('Retour automatique refuse : conserver les roles et permissions existants.');
-            }
-        }
+        // Do not let an ordinary rollback continue to US-04's table-drop migration.
+        // Even empty tables can receive an assignment after an emptiness check.
+        throw new RuntimeException('Retour automatique refuse : examiner et conserver les roles et permissions existants.');
     }
 };

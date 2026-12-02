@@ -125,7 +125,7 @@ class ReferenceGeneralFeesIntegrationTest extends TestCase
         $this->assertSame(0, StudentFee::query()->where('enrollment_id', $enrollment->id)->count());
     }
 
-    public function test_after_billing_schedule_and_kind_changes_do_not_rewrite_or_duplicate_line(): void
+    public function test_after_billing_schedule_changes_do_not_rewrite_line_and_kind_change_is_rejected(): void
     {
         [$year, $enrollment, $type, $schedule] = $this->fixture();
         $first = app(GeneralFeeService::class)->generateGeneralFeeLines($enrollment);
@@ -137,7 +137,8 @@ class ReferenceGeneralFeesIntegrationTest extends TestCase
         $this->api('DELETE', 'fee-schedules/'.$schedule->id)->assertNoContent();
         $this->api('PUT', 'fee-types/'.$type->id, [
             'code' => 'CANTINE', 'label' => 'Cantine', 'kind' => 'tuition', 'is_mandatory' => false,
-        ])->assertOk();
+        ])->assertUnprocessable()->assertJsonValidationErrors('kind');
+        $this->assertSame('general', $type->fresh()->kind);
         $this->assertCount(0, app(GeneralFeeService::class)->generateGeneralFeeLines($enrollment));
         $this->assertDatabaseHas('student_fees', ['id' => $line->id, 'amount_due' => 45000]);
         $this->assertSame(1, StudentFee::query()->where('enrollment_id', $enrollment->id)->count());

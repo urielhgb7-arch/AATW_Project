@@ -11,6 +11,7 @@ use App\Support\ReferenceDatabaseErrors;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class FeeScheduleController extends Controller
 {
@@ -29,7 +30,10 @@ class FeeScheduleController extends Controller
 
     public function store(FeeScheduleRequest $request): JsonResponse
     {
-        $schedule = ReferenceDatabaseErrors::handle(fn () => FeeSchedule::query()->create($request->validated()));
+        // US-27 writes the audit entry from an Eloquent observer on this connection.
+        $schedule = ReferenceDatabaseErrors::handle(fn () => DB::transaction(
+            fn () => FeeSchedule::query()->create($request->validated())
+        ));
 
         return response()->json((new FeeScheduleResource($schedule->load('feeType')))->resolve(), 201);
     }
@@ -37,14 +41,16 @@ class FeeScheduleController extends Controller
     public function update(FeeScheduleRequest $request, FeeSchedule $feeSchedule): JsonResponse
     {
         // Existing student_fees and payments are snapshots; changing a schedule must not rewrite them.
-        ReferenceDatabaseErrors::handle(fn () => $feeSchedule->update($request->validated()));
+        ReferenceDatabaseErrors::handle(fn () => DB::transaction(
+            fn () => $feeSchedule->update($request->validated())
+        ));
 
         return response()->json((new FeeScheduleResource($feeSchedule->refresh()->load('feeType')))->resolve());
     }
 
     public function destroy(FeeSchedule $feeSchedule): Response
     {
-        ReferenceDatabaseErrors::handle(fn () => $feeSchedule->delete());
+        ReferenceDatabaseErrors::handle(fn () => DB::transaction(fn () => $feeSchedule->delete()));
 
         return response()->noContent();
     }

@@ -36,6 +36,8 @@ tags:
   - name: Remboursements
   - name: Notifications
   - name: Statistiques
+  - name: Audit
+    description: Journal d'audit des opérations sur l'argent (US-27), en lecture seule.
 
 paths:
   # ───────────────────────────── Auth ─────────────────────────────
@@ -1224,6 +1226,46 @@ paths:
                   data: { type: array, items: { $ref: "#/components/schemas/NotificationLog" } }
                   meta: { $ref: "#/components/schemas/PageMeta" }
 
+  # ─────────────────────────── Audit ───────────────────────────
+  /audit-logs:
+    get:
+      tags: [Audit]
+      summary: Journal d'audit (qui a fait quoi, quand, sur l'argent)
+      description: |
+        Une ligne par création, modification ou suppression d'un paiement,
+        d'une allocation, d'un remboursement, d'une ligne de frais ou d'un
+        barème. `user` vaut `null` pour un traitement automatique (webhook,
+        file d'attente, tâche planifiée) ou si l'auteur a été supprimé.
+        Le journal est en ajout seul : aucune route ne le modifie.
+        Tri : plus récent d'abord.
+      operationId: listAuditLogs
+      x-roles: [admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - name: subject
+          in: query
+          description: Type d'objet. Exige `subject_id`.
+          schema: { $ref: "#/components/schemas/AuditSubject" }
+        - { name: subject_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: user_id, in: query, description: Auteur de l'opération., schema: { type: integer, minimum: 1 } }
+        - { name: action, in: query, schema: { type: string, enum: [created, updated, deleted] } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Liste paginée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/AuditLog" } }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
   # ─────────────────────────── Statistiques ───────────────────────────
   /stats/overview:
     get:
@@ -1790,6 +1832,35 @@ components:
         status: { type: string, enum: [queued, sent, failed] }
         sent_at: { type: [string, "null"], format: date-time }
         error: { type: [string, "null"] }
+
+    # ── Audit ──
+    AuditSubject:
+      type: string
+      enum: [payment, payment_allocation, refund, student_fee, fee_schedule]
+    AuditLog:
+      type: object
+      required: [id, action, subject, subject_id, user, old_values, new_values, created_at]
+      properties:
+        id: { type: integer }
+        action: { type: string, enum: [created, updated, deleted] }
+        subject: { $ref: "#/components/schemas/AuditSubject" }
+        subject_id: { type: integer }
+        user:
+          oneOf:
+            - type: "null"
+            - type: object
+              properties:
+                id: { type: integer }
+                name: { type: string }
+        old_values:
+          type: [object, "null"]
+          description: Valeurs avant (seulement les champs modifiés pour `updated`) ; null pour `created`.
+          additionalProperties: true
+        new_values:
+          type: [object, "null"]
+          description: Valeurs après ; null pour `deleted`.
+          additionalProperties: true
+        created_at: { type: string, format: date-time }
 
     # ── Statistiques ──
     StatsOverview:

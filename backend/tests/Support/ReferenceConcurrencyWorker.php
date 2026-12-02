@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Tests\Support\ReferenceTestDatabase;
 
 require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
@@ -18,11 +19,12 @@ $app->make(Kernel::class)->bootstrap();
 
 try {
     $input = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
+    ReferenceTestDatabase::verify();
     $connection = DB::connection();
     $database = $connection->getDatabaseName();
-    if (getenv('US12_DISPOSABLE_TEST_DATABASE') !== 'yes' || app()->configurationIsCached() || ! app()->environment('testing') || $connection->getDriverName() !== 'pgsql' || ! preg_match('/(^test(_|$)|_test(ing)?$)/i', $database)
-        || $database !== getenv('US12_EXPECTED_DATABASE') || (string) $connection->getConfig('host') !== getenv('US12_EXPECTED_HOST')
-        || (string) $connection->getConfig('port') !== getenv('US12_EXPECTED_PORT') || DB::scalar('SELECT current_database()') !== $database) {
+    if ($database !== getenv('US12_EXPECTED_DATABASE')
+        || (string) $connection->getConfig('host') !== getenv('US12_EXPECTED_HOST')
+        || (string) $connection->getConfig('port') !== getenv('US12_EXPECTED_PORT')) {
         throw new RuntimeException('Worker requires the same dedicated PostgreSQL test database as its parent.');
     }
     $server = (array) DB::selectOne("SELECT current_database() AS db, current_user AS username, pg_postmaster_start_time()::text AS started, inet_server_addr()::text AS address, current_setting('port') AS port, current_setting('server_version_num') AS version");

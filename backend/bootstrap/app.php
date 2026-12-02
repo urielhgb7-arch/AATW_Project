@@ -7,6 +7,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Spatie\Permission\Middleware\RoleMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,8 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // L'API est sans état (jetons Sanctum) : pas de redirection vers une page de connexion.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/');
-        // Authenticate first, then enforce US-12 roles before resolving any model IDs.
+        // Authenticate before checking reference roles and binding model IDs.
         $middleware->prependToPriorityList(SubstituteBindings::class, RequireReferenceRole::class);
+
+        $middleware->alias([
+            'role' => RoleMiddleware::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Sur /api/*, toutes les erreurs sont rendues en JSON.

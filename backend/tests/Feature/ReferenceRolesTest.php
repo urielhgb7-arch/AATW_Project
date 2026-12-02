@@ -106,7 +106,7 @@ class ReferenceRolesTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'admin']);
         $user->assignRole('admin');
-        $migration = require database_path('migrations/2026_12_01_000003_create_reference_roles.php');
+        $migration = require database_path('migrations/2026_12_01_200000_create_reference_roles.php');
         $migration->up();
         $this->assertSame(4, Role::where('guard_name', 'web')->count());
         $this->assertTrue($user->fresh()->hasRole('admin', 'web'));
@@ -120,31 +120,21 @@ class ReferenceRolesTest extends TestCase
         $this->assertTrue($user->fresh()->hasRole('admin', 'web'));
     }
 
-    public function test_direct_spatie_rollback_refuses_to_remove_roles_or_permissions(): void
+    public function test_reference_role_migration_does_not_assign_legacy_user_roles(): void
     {
-        $user = User::factory()->create(['role' => null]);
-        $user->assignRole('guardian');
-        $permission = Permission::findOrCreate('reference-rollback-test', 'web');
-        $user->givePermissionTo($permission);
-        Role::findByName('guardian', 'web')->givePermissionTo($permission);
-        $migration = require database_path('migrations/2026_11_25_142303_create_permission_tables.php');
+        $legacyAdmin = User::factory()->create(['role' => 'admin']);
+        $legacyWithoutRole = User::factory()->create(['role' => null]);
+        $migration = require database_path('migrations/2026_12_01_200000_create_reference_roles.php');
 
-        try {
-            $migration->down();
-            $this->fail('Un retour direct ne doit pas supprimer les affectations.');
-        } catch (\RuntimeException $exception) {
-            $this->assertStringContainsString('Retour Spatie refuse', $exception->getMessage());
-        }
+        $migration->up();
 
-        $this->assertTrue(Schema::hasTable('model_has_roles'));
-        $this->assertTrue(Schema::hasTable('model_has_permissions'));
-        $this->assertTrue(Schema::hasTable('role_has_permissions'));
-        $this->assertTrue($user->fresh()->hasRole('guardian', 'web'));
-        $this->assertTrue($user->fresh()->hasDirectPermission('reference-rollback-test'));
-        $this->assertTrue(Role::findByName('guardian', 'web')->hasPermissionTo('reference-rollback-test'));
+        $this->assertFalse($legacyAdmin->fresh()->hasRole('admin', 'web'));
+        $this->assertFalse($legacyWithoutRole->fresh()->hasRole('guardian', 'web'));
+        $this->assertSame('admin', DB::table('users')->where('id', $legacyAdmin->id)->value('role'));
+        $this->assertNull(DB::table('users')->where('id', $legacyWithoutRole->id)->value('role'));
     }
 
-    public function test_direct_spatie_rollback_drops_only_empty_tables(): void
+    public function test_reference_rollback_refuses_even_if_role_tables_are_empty(): void
     {
         $tables = ['role_has_permissions', 'model_has_roles', 'model_has_permissions', 'roles', 'permissions'];
         DB::beginTransaction();
@@ -152,37 +142,28 @@ class ReferenceRolesTest extends TestCase
             foreach ($tables as $table) {
                 DB::table($table)->delete();
             }
-            $migration = require database_path('migrations/2026_11_25_142303_create_permission_tables.php');
-            $migration->down();
+            $migration = require database_path('migrations/2026_12_01_200000_create_reference_roles.php');
+            try {
+                $migration->down();
+                $this->fail('An empty snapshot must not allow a concurrent assignment to be erased.');
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString('Retour automatique refuse', $exception->getMessage());
+            }
             foreach ($tables as $table) {
-                $this->assertFalse(Schema::hasTable($table));
+                $this->assertTrue(Schema::hasTable($table));
             }
         } finally {
             DB::rollBack();
-        }
-        foreach ($tables as $table) {
-            $this->assertTrue(Schema::hasTable($table));
         }
     }
 
-    public function test_direct_spatie_rollback_refuses_an_incomplete_schema(): void
+    public function test_reference_migration_does_not_install_a_second_permission_schema(): void
     {
-        DB::beginTransaction();
-        try {
-            Schema::drop('role_has_permissions');
-            $migration = require database_path('migrations/2026_11_25_142303_create_permission_tables.php');
-            try {
-                $migration->down();
-                $this->fail('Un schema incomplet doit arreter le retour sans autres suppressions.');
-            } catch (\RuntimeException $exception) {
-                $this->assertStringContainsString('Tables Spatie incompletes', $exception->getMessage());
-            }
-            $this->assertTrue(Schema::hasTable('roles'));
-            $this->assertTrue(Schema::hasTable('model_has_roles'));
-        } finally {
-            DB::rollBack();
-        }
-        $this->assertTrue(Schema::hasTable('role_has_permissions'));
+        $this->assertTrue(Schema::hasTable('roles'));
+        $this->assertTrue(Schema::hasTable('model_has_roles'));
+        $this->assertFalse(file_exists(database_path('migrations/2026_11_25_142303_create_permission_tables.php')));
+        $this->assertTrue(file_exists(database_path('migrations/2026_12_01_180741_create_permission_tables.php')));
+        $this->assertTrue(file_exists(database_path('migrations/2026_12_01_190000_sync_users_role_to_spatie.php')));
     }
 
     private function api(string $method, ?string $token)
