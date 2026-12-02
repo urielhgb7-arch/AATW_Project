@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Webhooks\MomoWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,5 +44,3 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // --- US-18 Webhook Mobile Money (Gloria) — hors auth, vérifié par signature
-
-Route::post('/webhooks/momo', MomoWebhookController::class)->name('webhooks.momo');
