@@ -50,6 +50,11 @@ jobs:
         run: vendor/bin/pint --test
       - name: Migrations sur une base vide
         run: php artisan migrate --force
+      # Ce service PostgreSQL est créé pour ce job GitHub Actions, puis détruit.
+      # Ne jamais reprendre cette confirmation pour une base personnelle.
+      - name: Identifier le cluster PostgreSQL jetable du job
+        run: |
+          php -r '$p = new PDO("pgsql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE"), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); $r = $p->query("select current_database() as db, system_identifier::text as id from pg_control_system()")->fetch(PDO::FETCH_ASSOC); if ($r["db"] !== getenv("DB_DATABASE") || !ctype_digit($r["id"])) { exit(1); } file_put_contents(getenv("GITHUB_ENV"), "US23_TEST_DATABASE=".$r["db"]."\nUS23_TEST_CLUSTER_ID=".$r["id"]."\nUS23_TEST_DISPOSABLE=I_CONFIRMED\n", FILE_APPEND);'
       - name: Tests
         run: php artisan test
 
