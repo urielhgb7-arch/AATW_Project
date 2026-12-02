@@ -19,6 +19,7 @@ ce que l'ossature (PR #5) a déjà réglé, et ce qui reste à faire. À lire ap
 | [US-16](US-16.md) Frais généraux facultatifs | Laurel | `feature/us-16-frais-generaux` | Moyenne |
 | [US-17](US-17.md) Paiement MoMo | Uriel | `feature/us-17-paiement-momo` | **Bloquante (faille P1)** |
 | [US-18](US-18.md) Webhook et simulateur | Gloria | à créer | **Bloquante** |
+| [US-27](US-27.md) Journal d'audit | Laurel | `feature/us-27-journal-audit` | Moyenne |
 | [US-28](US-28.md) Sandbox MoMo | Uriel | `feature/us-28-momo-sandbox` | **Bloquante (X1)** |
 | [US-29](US-29.md) Notifications de paiement | Gloria | `feature/us-29-notifications-paiement` | Moyenne |
 | [US-38](US-38.md) Rappels d'échéance | Uriel | `feature/us-38-rappels-echeances` | Moyenne |
