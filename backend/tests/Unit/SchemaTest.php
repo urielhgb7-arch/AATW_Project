@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\ReferenceTestDatabase;
 use Tests\TestCase;
 
 class SchemaTest extends TestCase
@@ -40,12 +41,7 @@ class SchemaTest extends TestCase
 
     public function refreshDatabase(): void
     {
-        $connection = DB::connection();
-        $database = $connection->getDatabaseName();
-
-        if (! app()->environment('testing') || $connection->getDriverName() !== 'pgsql' || ! preg_match('/(^test(_|$)|_test(ing)?$)/i', $database)) {
-            throw new \RuntimeException('SchemaTest requires the testing environment and a dedicated PostgreSQL database named test_* or *_test/*_testing.');
-        }
+        ReferenceTestDatabase::verify();
 
         $this->refreshLaravelDatabase();
     }

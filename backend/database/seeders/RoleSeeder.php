@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\Role;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role as SpatieRole;
+use Spatie\Permission\PermissionRegistrar;
 
 class RoleSeeder extends Seeder
 {
@@ -16,5 +17,7 @@ class RoleSeeder extends Seeder
                 'guard_name' => 'web',
             ]);
         }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

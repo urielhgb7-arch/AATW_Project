@@ -14,6 +14,9 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
+    // Sanctum autentifie les requetes API ; les roles Spatie sont ceux du guard web.
+    protected string $guard_name = 'web';
+
     protected $fillable = [
         'name',
         'email',

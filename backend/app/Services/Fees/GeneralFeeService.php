@@ -106,6 +106,8 @@ class GeneralFeeService
      * Idempotent : un frais déjà présent sur l'inscription n'est pas recréé.
      *
      * @return Collection<int, StudentFee> Lignes créées par cet appel.
+     *
+     * @throws ConflictHttpException Si un choix non facturé n'est plus proposé.
      */
     public function generateGeneralFeeLines(Enrollment $enrollment, ?CarbonInterface $dueDate = null): Collection
     {
@@ -113,7 +115,29 @@ class GeneralFeeService
             $locked = Enrollment::query()->whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
             $selected = $locked->optionalFeeTypes()->pluck('fee_types.id')->map(fn ($id) => (int) $id)->all();
 
-            $toBill = $this->schedulesForEnrollment($locked)->filter(
+            $schedules = $this->schedulesForEnrollment($locked);
+            $available = $schedules->pluck('fee_type_id')->map(fn ($id) => (int) $id)->all();
+            $missing = array_values(array_diff($selected, $available));
+
+            if ($missing !== []) {
+                // A choice can outlive its schedule (or a type can change kind).
+                // Already-billed lines remain idempotent even if references change.
+                $billed = StudentFee::query()
+                    ->where('enrollment_id', $locked->id)
+                    ->whereNull('installment_rank')
+                    ->whereIn('fee_type_id', $missing)
+                    ->pluck('fee_type_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+
+                if (array_diff($missing, $billed) !== []) {
+                    throw new ConflictHttpException(
+                        'Un frais facultatif choisi ne peut plus etre facture. Corrigez le choix ou le bareme avant confirmation.'
+                    );
+                }
+            }
+
+            $toBill = $schedules->filter(
                 fn (FeeSchedule $schedule) => $schedule->feeType->is_mandatory
                     || in_array((int) $schedule->fee_type_id, $selected, true)
             );
