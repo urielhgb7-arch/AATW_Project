@@ -70,7 +70,8 @@ class MtnMomoSandboxGateway implements MobileMoneyGateway
 
         if ($response->status() !== 202 && ! $response->successful()) {
             throw new MomoGatewayException(
-                sprintf('Erreur MoMo Sandbox (%d) : %s', $response->status(), $response->body())
+                message: sprintf('Erreur MoMo Sandbox (%d) : %s', $response->status(), $response->body()),
+                isTransient: $this->isUncertainStatus($response->status()),
             );
         }
 
@@ -112,7 +113,8 @@ class MtnMomoSandboxGateway implements MobileMoneyGateway
 
         if ($response->failed()) {
             throw new MomoGatewayException(
-                sprintf('Échec vérification statut MoMo (%d) : %s', $response->status(), $response->body())
+                message: sprintf('Échec vérification statut MoMo (%d) : %s', $response->status(), $response->body()),
+                isTransient: $this->isUncertainStatus($response->status()),
             );
         }
 
@@ -125,7 +127,7 @@ class MtnMomoSandboxGateway implements MobileMoneyGateway
         };
 
         return new MomoTransactionStatus(
-            referenceId: (string) ($data['externalId'] ?? $referenceId),
+            referenceId: filled($data['externalId'] ?? null) ? (string) $data['externalId'] : $referenceId,
             status: $status,
             providerRef: isset($data['financialTransactionId']) ? (string) $data['financialTransactionId'] : null,
             amount: isset($data['amount']) ? (int) $data['amount'] : null,
@@ -180,17 +182,26 @@ class MtnMomoSandboxGateway implements MobileMoneyGateway
 
             if ($response->failed()) {
                 throw new MomoGatewayException(
-                    sprintf('Authentification MoMo Sandbox refusée (%d).', $response->status())
+                    message: sprintf('Authentification MoMo Sandbox refusée (%d).', $response->status()),
+                    isTransient: $this->isUncertainStatus($response->status()),
                 );
             }
 
             $token = (string) $response->json('access_token', '');
             if ($token === '') {
-                throw new MomoGatewayException('Réponse MoMo Sandbox sans access_token.');
+                throw new MomoGatewayException(
+                    message: 'Réponse MoMo Sandbox sans access_token.',
+                    isTransient: true,
+                );
             }
 
             return $token;
         });
+    }
+
+    private function isUncertainStatus(int $status): bool
+    {
+        return $status === 408 || $status === 429 || $status >= 500;
     }
 
     private function httpClient(): PendingRequest

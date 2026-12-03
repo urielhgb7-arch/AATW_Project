@@ -87,7 +87,8 @@ class FedaPayGateway implements MobileMoneyGateway
 
         if ($response->failed()) {
             throw new MomoGatewayException(
-                sprintf('Échec vérification statut FedaPay (%d) : %s', $response->status(), $response->body())
+                message: sprintf('Échec vérification statut FedaPay (%d) : %s', $response->status(), $response->body()),
+                isTransient: $this->isUncertainStatus($response->status()),
             );
         }
 
@@ -175,14 +176,18 @@ class FedaPayGateway implements MobileMoneyGateway
         $response = $this->httpClient()->post('/transactions', $payload);
         if ($response->failed()) {
             throw new MomoGatewayException(
-                sprintf('Erreur création transaction FedaPay (%d) : %s', $response->status(), $response->body())
+                message: sprintf('Erreur création transaction FedaPay (%d) : %s', $response->status(), $response->body()),
+                isTransient: $this->isUncertainStatus($response->status()),
             );
         }
 
         $transaction = $response->json('v1/transaction') ?? $response->json();
         $transactionId = (string) ($transaction['id'] ?? '');
         if ($transactionId === '') {
-            throw new MomoGatewayException('Réponse FedaPay sans identifiant de transaction.');
+            throw new MomoGatewayException(
+                message: 'Réponse FedaPay sans identifiant de transaction.',
+                isTransient: true,
+            );
         }
 
         return $transactionId;
@@ -193,13 +198,17 @@ class FedaPayGateway implements MobileMoneyGateway
         $response = $this->httpClient()->post("/transactions/{$transactionId}/token");
         if ($response->failed()) {
             throw new MomoGatewayException(
-                sprintf('Erreur génération token FedaPay (%d) : %s', $response->status(), $response->body())
+                message: sprintf('Erreur génération token FedaPay (%d) : %s', $response->status(), $response->body()),
+                isTransient: $this->isUncertainStatus($response->status()),
             );
         }
 
         $token = (string) ($response->json('token') ?? '');
         if ($token === '') {
-            throw new MomoGatewayException('Réponse FedaPay sans jeton de paiement.');
+            throw new MomoGatewayException(
+                message: 'Réponse FedaPay sans jeton de paiement.',
+                isTransient: true,
+            );
         }
 
         return $token;
@@ -217,9 +226,15 @@ class FedaPayGateway implements MobileMoneyGateway
 
         if ($response->failed()) {
             throw new MomoGatewayException(
-                sprintf('Erreur déclenchement Mobile Money FedaPay (%d) : %s', $response->status(), $response->body())
+                message: sprintf('Erreur déclenchement Mobile Money FedaPay (%d) : %s', $response->status(), $response->body()),
+                isTransient: $this->isUncertainStatus($response->status()),
             );
         }
+    }
+
+    private function isUncertainStatus(int $status): bool
+    {
+        return $status === 408 || $status === 429 || $status >= 500;
     }
 
     /**
