@@ -12,7 +12,7 @@ scolarite/
 ├── docs/                    # OpenAPI, UML, décisions
 ├── docker/                  # Dockerfiles PHP, Nginx
 ├── .github/workflows/       # CI : lint, tests, build
-├── docker-compose.yml       # postgres, redis, mailpit
+├── docker-compose.yml       # postgres, redis, mailpit, api, worker
 └── README.md
 ```
 
