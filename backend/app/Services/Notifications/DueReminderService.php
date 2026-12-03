@@ -30,6 +30,8 @@ class DueReminderService
 
     public const TEMPLATE_J2 = 'fee_reminder_j2';
 
+    public const SCHOOL_TIMEZONE = 'Africa/Porto-Novo';
+
     private const OFFSETS = [
         7 => self::TEMPLATE_J7,
         2 => self::TEMPLATE_J2,
@@ -43,10 +45,12 @@ class DueReminderService
      */
     public function sendDueReminders(?CarbonInterface $now = null): int
     {
-        $now = $now ? CarbonImmutable::instance($now) : CarbonImmutable::now(config('app.timezone'));
+        $now = $now
+            ? CarbonImmutable::instance($now)->setTimezone(self::SCHOOL_TIMEZONE)
+            : CarbonImmutable::now(self::SCHOOL_TIMEZONE);
 
         if (! $this->isWithinSendingWindow($now)) {
-            Log::info('Rappels d’échéance ignorés hors plage horaire (8h-20h).', [
+            Log::info('Rappels d’échéance ignorés hors plage horaire (8h-20h Africa/Porto-Novo).', [
                 'time' => $now->toIso8601String(),
             ]);
 
@@ -64,14 +68,15 @@ class DueReminderService
     }
 
     /**
-     * @brief Vérifie que l'heure courante est comprise dans la fenêtre autorisée [08:00, 20:00].
+     * @brief Vérifie que l'heure courante est comprise dans la fenêtre autorisée [08:00, 20:00] (`Africa/Porto-Novo`).
      *
      * @param  CarbonInterface  $now  Horodatage à contrôler.
      * @return bool `true` si l'envoi est autorisé à cette heure.
      */
     public function isWithinSendingWindow(CarbonInterface $now): bool
     {
-        $minutesOfDay = ($now->hour * 60) + $now->minute;
+        $localNow = CarbonImmutable::instance($now)->setTimezone(self::SCHOOL_TIMEZONE);
+        $minutesOfDay = ($localNow->hour * 60) + $localNow->minute;
 
         return $minutesOfDay >= (8 * 60) && $minutesOfDay <= (20 * 60);
     }

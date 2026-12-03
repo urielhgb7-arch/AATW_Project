@@ -26,9 +26,9 @@ class SendDueRemindersTest extends TestCase
 
     public function test_sends_j7_and_j2_reminders_without_duplicates_within_sending_window(): void
     {
-        $now = CarbonImmutable::create(2026, 12, 1, 10, 0, 0, config('app.timezone'));
+        $now = CarbonImmutable::create(2026, 12, 1, 10, 0, 0, DueReminderService::SCHOOL_TIMEZONE);
 
-        [$guardianJ7, $feeJ7] = $this->createFeeForDueDate($now->addDays(7)->toDateString(), 50000, 10000);
+        [$guardianJ7, $feeJ7] = $this->createFeeForDueDate($now->addDays(7)->toDateString(), 50000, 10000, StudentFeeStatus::Partial);
         [$guardianJ2, $feeJ2] = $this->createFeeForDueDate($now->addDays(2)->toDateString(), 30000, 0);
         // Ligne déjà soldée à J-7 -> ne doit pas recevoir de rappel
         $this->createFeeForDueDate($now->addDays(7)->toDateString(), 20000, 20000, StudentFeeStatus::Paid);
@@ -66,7 +66,7 @@ class SendDueRemindersTest extends TestCase
     {
         Log::spy();
 
-        $now = CarbonImmutable::create(2026, 12, 1, 11, 0, 0, config('app.timezone'));
+        $now = CarbonImmutable::create(2026, 12, 1, 11, 0, 0, DueReminderService::SCHOOL_TIMEZONE);
         $dueDate = $now->addDays(7)->toDateString();
 
         $guardian = Guardian::factory()->create();
@@ -78,14 +78,14 @@ class SendDueRemindersTest extends TestCase
         $firstRun = $service->sendDueReminders($now);
         $secondRun = $service->sendDueReminders($now->addHour());
 
-        // 1 seul appel SMS groupé par parent, et 2 lignes journalisées (1 par enfant/frais) sans doublon.
+        // 1 seul appel SMS groupé via LogSmsGateway (US-06), et 2 lignes journalisées sans doublon.
         $this->assertSame(1, $firstRun);
         $this->assertSame(0, $secondRun);
 
         Log::shouldHaveReceived('info')
             ->once()
-            ->withArgs(function (string $channel, array $context): bool {
-                return $channel === '[SMS Rappel Échéance]'
+            ->withArgs(function (string $entry, array $context = []): bool {
+                return $entry === 'SMS simulé (driver log)'
                     && str_contains((string) ($context['message'] ?? ''), 'Koffi')
                     && str_contains((string) ($context['message'] ?? ''), 'Afi')
                     && str_contains((string) ($context['message'] ?? ''), '75 000');
@@ -107,8 +107,11 @@ class SendDueRemindersTest extends TestCase
 
     public function test_does_not_send_reminders_outside_8h_20h_window(): void
     {
-        $night = CarbonImmutable::create(2026, 12, 1, 22, 15, 0, config('app.timezone'));
-        $earlyMorning = CarbonImmutable::create(2026, 12, 1, 6, 30, 0, config('app.timezone'));
+        $night = CarbonImmutable::create(2026, 12, 1, 22, 15, 0, DueReminderService::SCHOOL_TIMEZONE);
+        $earlyMorning = CarbonImmutable::create(2026, 12, 1, 6, 30, 0, DueReminderService::SCHOOL_TIMEZONE);
+        // 19h30 UTC correspond à 20h30 à Porto-Novo (hors fenêtre) ; 07h15 UTC correspond à 08h15 (dans la fenêtre).
+        $lateInBeninFromUtc = CarbonImmutable::create(2026, 12, 1, 19, 30, 0, 'UTC');
+        $morningInBeninFromUtc = CarbonImmutable::create(2026, 12, 1, 7, 15, 0, 'UTC');
 
         $this->createFeeForDueDate($night->addDays(2)->toDateString(), 40000, 0);
 
@@ -116,6 +119,26 @@ class SendDueRemindersTest extends TestCase
 
         $this->assertSame(0, $service->sendDueReminders($night));
         $this->assertSame(0, $service->sendDueReminders($earlyMorning));
+        $this->assertSame(0, $service->sendDueReminders($lateInBeninFromUtc));
+        $this->assertSame(0, NotificationLog::count());
+
+        $this->assertSame(1, $service->sendDueReminders($morningInBeninFromUtc));
+    }
+
+    public function test_waived_fees_cancelled_and_deleted_enrollments_are_excluded(): void
+    {
+        $now = CarbonImmutable::create(2026, 12, 1, 10, 0, 0, DueReminderService::SCHOOL_TIMEZONE);
+        $dueDate = $now->addDays(7)->toDateString();
+
+        $this->createFeeForDueDate($dueDate, 30000, 0, StudentFeeStatus::Waived);
+
+        [, $cancelledFee] = $this->createFeeForDueDate($dueDate, 30000, 0, StudentFeeStatus::Pending);
+        $cancelledFee->enrollment->update(['status' => 'cancelled']);
+
+        [, $deletedFee] = $this->createFeeForDueDate($dueDate, 30000, 0, StudentFeeStatus::Pending);
+        $deletedFee->enrollment->delete();
+
+        $this->assertSame(0, app(DueReminderService::class)->sendDueReminders($now));
         $this->assertSame(0, NotificationLog::count());
     }
 

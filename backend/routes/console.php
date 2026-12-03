@@ -11,8 +11,9 @@ Artisan::command('inspire', function () {
 
 Schedule::job(new MarkOverdueFees)->dailyAt('00:00')->timezone('Africa/Porto-Novo');
 
-// Rappels J-7 et J-2 exécutés entre 8h et 20h (US-38).
+// Rappels J-7 et J-2 exécutés entre 8h et 20h heure du Bénin (US-38).
 Schedule::command('reminders:send-due')
     ->hourly()
     ->between('08:00', '20:00')
+    ->timezone('Africa/Porto-Novo')
     ->withoutOverlapping();
