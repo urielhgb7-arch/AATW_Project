@@ -12,9 +12,9 @@ use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\User;
 use App\Services\Notifications\DueReminderService;
+use App\Services\Notifications\SmsGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
@@ -64,7 +64,17 @@ class SendDueRemindersTest extends TestCase
 
     public function test_parent_with_two_children_due_same_day_receives_one_grouped_sms_covering_both(): void
     {
-        Log::spy();
+        $gateway = new class implements SmsGateway
+        {
+            /** @var array<int, array{to: string, message: string}> */
+            public array $messages = [];
+
+            public function send(string $to, string $message): void
+            {
+                $this->messages[] = ['to' => $to, 'message' => $message];
+            }
+        };
+        $this->app->instance(SmsGateway::class, $gateway);
 
         $now = CarbonImmutable::create(2026, 12, 1, 11, 0, 0, DueReminderService::SCHOOL_TIMEZONE);
         $dueDate = $now->addDays(7)->toDateString();
@@ -78,18 +88,14 @@ class SendDueRemindersTest extends TestCase
         $firstRun = $service->sendDueReminders($now);
         $secondRun = $service->sendDueReminders($now->addHour());
 
-        // 1 seul appel SMS groupé via LogSmsGateway (US-06), et 2 lignes journalisées sans doublon.
+        // 1 seul appel SMS groupé via SmsGateway (US-06), et 2 lignes journalisées sans doublon.
         $this->assertSame(1, $firstRun);
         $this->assertSame(0, $secondRun);
-
-        Log::shouldHaveReceived('info')
-            ->once()
-            ->withArgs(function (string $entry, array $context = []): bool {
-                return $entry === 'SMS simulé (driver log)'
-                    && str_contains((string) ($context['message'] ?? ''), 'Koffi')
-                    && str_contains((string) ($context['message'] ?? ''), 'Afi')
-                    && str_contains((string) ($context['message'] ?? ''), '75 000');
-            });
+        $this->assertCount(1, $gateway->messages);
+        $this->assertSame($guardian->phone_momo, $gateway->messages[0]['to']);
+        $this->assertStringContainsString('Koffi', $gateway->messages[0]['message']);
+        $this->assertStringContainsString('Afi', $gateway->messages[0]['message']);
+        $this->assertStringContainsString('75 000', $gateway->messages[0]['message']);
 
         $this->assertDatabaseHas('notification_logs', [
             'guardian_id' => $guardian->id,
