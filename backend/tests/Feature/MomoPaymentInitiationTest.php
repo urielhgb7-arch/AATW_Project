@@ -15,7 +15,9 @@ use App\Services\MobileMoney\MobileMoneyGateway;
 use App\Services\MobileMoney\MomoGatewayException;
 use App\Services\MobileMoney\MomoRequestToPayResult;
 use App\Services\MobileMoney\MomoTransactionStatus;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
@@ -266,6 +268,174 @@ class MomoPaymentInitiationTest extends TestCase
             ->assertJsonPath('status', PaymentStatus::Pending->value);
     }
 
+    public function test_allocation_intent_is_persisted_before_gateway_call_and_survives_target_deletion(): void
+    {
+        [$parentUser, $enrollment, $fee] = $this->createParentWithEnrollment(amountDue: 50000, amountPaid: 0);
+        Sanctum::actingAs($parentUser);
+
+        $baselineLevel = DB::connection()->transactionLevel();
+        $observedBeforeGateway = [];
+
+        $this->bindCustomGateway(function (string $referenceId) use ($baselineLevel, &$observedBeforeGateway): MomoRequestToPayResult {
+            $stored = Payment::query()->where('uuid', $referenceId)->firstOrFail();
+            $observedBeforeGateway = [
+                'transaction_level' => DB::connection()->transactionLevel(),
+                'status' => $stored->status,
+                'intent_recorded' => $stored->allocation_intent_recorded,
+                'target_snapshot' => $stored->allocation_target_snapshot,
+            ];
+
+            return new MomoRequestToPayResult(true, 'pending', "gw-{$referenceId}");
+        });
+
+        $response = $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 30000,
+            'payer_phone' => '22997000001',
+            'student_fee_id' => $fee->id,
+        ]);
+
+        $response->assertStatus(202);
+        $this->assertSame($baselineLevel, $observedBeforeGateway['transaction_level']);
+        $this->assertSame(PaymentStatus::Initiated, $observedBeforeGateway['status']);
+        $this->assertTrue($observedBeforeGateway['intent_recorded']);
+        $this->assertSame($fee->id, $observedBeforeGateway['target_snapshot']);
+
+        $fee->delete();
+
+        $payment = Payment::query()->where('uuid', $response->json('uuid'))->firstOrFail();
+        $this->assertNull($payment->target_student_fee_id);
+        $this->assertTrue($payment->allocation_intent_recorded);
+        $this->assertSame($fee->id, $payment->allocation_target_snapshot);
+    }
+
+    public function test_allocation_intent_records_explicit_null_when_no_target_fee_is_given(): void
+    {
+        $this->bindFakeGateway(accepted: true);
+
+        [$parentUser, $enrollment] = $this->createParentWithEnrollment(amountDue: 50000, amountPaid: 0);
+        Sanctum::actingAs($parentUser);
+
+        $response = $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 20000,
+            'payer_phone' => '22997000001',
+        ])->assertStatus(202);
+
+        $payment = Payment::query()->where('uuid', $response->json('uuid'))->firstOrFail();
+        $this->assertTrue($payment->allocation_intent_recorded);
+        $this->assertNull($payment->allocation_target_snapshot);
+    }
+
+    public function test_amount_above_int32_limit_is_rejected_after_capping_but_smaller_balance_caps_safely(): void
+    {
+        $this->bindFakeGateway(accepted: true);
+
+        [$parentUser, $smallEnrollment] = $this->createParentWithEnrollment(amountDue: 50000, amountPaid: 0);
+        Sanctum::actingAs($parentUser);
+
+        $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $smallEnrollment->id,
+            'amount' => 2500000000,
+            'payer_phone' => '22997000001',
+        ])->assertStatus(202)
+            ->assertJsonPath('amount', 50000);
+
+        $bigStudent = Student::factory()->create();
+        GuardianStudent::factory()->payer()->create([
+            'guardian_id' => $parentUser->guardian->id,
+            'student_id' => $bigStudent->id,
+        ]);
+        $bigEnrollment = Enrollment::factory()->create([
+            'student_id' => $bigStudent->id,
+            'status' => 'confirmed',
+        ]);
+        StudentFee::factory()->create([
+            'enrollment_id' => $bigEnrollment->id,
+            'amount_due' => 1500000000,
+            'amount_paid' => 0,
+            'status' => StudentFeeStatus::Pending,
+        ]);
+        StudentFee::factory()->create([
+            'enrollment_id' => $bigEnrollment->id,
+            'amount_due' => 1500000000,
+            'amount_paid' => 0,
+            'status' => StudentFeeStatus::Pending,
+        ]);
+
+        $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $bigEnrollment->id,
+            'amount' => 2500000000,
+            'payer_phone' => '22997000001',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['amount']);
+    }
+
+    public function test_inconsistent_student_fee_balance_is_rejected_before_calling_gateway(): void
+    {
+        $gatewayCalled = false;
+        $this->bindCustomGateway(function () use (&$gatewayCalled): MomoRequestToPayResult {
+            $gatewayCalled = true;
+
+            return new MomoRequestToPayResult(true, 'pending', 'unexpected');
+        });
+
+        [$parentUser, $enrollment, $fee] = $this->createParentWithEnrollment(amountDue: 50000, amountPaid: 10000);
+        $fee->forceFill(['status' => StudentFeeStatus::Paid])->save();
+
+        Sanctum::actingAs($parentUser);
+
+        $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 10000,
+            'payer_phone' => '22997000001',
+        ])->assertStatus(422);
+
+        $this->assertFalse($gatewayCalled);
+    }
+
+    public function test_late_gateway_response_does_not_overwrite_confirmed_payment(): void
+    {
+        [$parentUser, $enrollment] = $this->createParentWithEnrollment(amountDue: 50000, amountPaid: 0);
+        Sanctum::actingAs($parentUser);
+
+        $this->bindCustomGateway(function (string $referenceId): MomoRequestToPayResult {
+            Payment::query()->where('uuid', $referenceId)->update([
+                'status' => PaymentStatus::Succeeded->value,
+                'paid_at' => now(),
+            ]);
+
+            throw new MomoGatewayException('Réponse tardive refusée', isTransient: false);
+        });
+
+        $response = $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 25000,
+            'payer_phone' => '22997000001',
+        ]);
+
+        $response->assertStatus(202)
+            ->assertJsonPath('status', PaymentStatus::Succeeded->value);
+    }
+
+    public function test_unsafe_provider_ref_keeps_payment_pending_with_null_provider_ref(): void
+    {
+        [$parentUser, $enrollment] = $this->createParentWithEnrollment(amountDue: 50000, amountPaid: 0);
+        Sanctum::actingAs($parentUser);
+
+        $this->bindCustomGateway(fn () => new MomoRequestToPayResult(true, 'pending', "bad\0ref"));
+
+        $response = $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 15000,
+            'payer_phone' => '22997000001',
+        ]);
+
+        $response->assertStatus(202)
+            ->assertJsonPath('status', PaymentStatus::Pending->value)
+            ->assertJsonPath('provider_ref', null);
+    }
+
     private function createParentWithEnrollment(int $amountDue, int $amountPaid): array
     {
         $user = $this->createUserWithRole('guardian');
@@ -303,12 +473,24 @@ class MomoPaymentInitiationTest extends TestCase
 
     private function bindFakeGateway(bool $accepted, bool $throws = false, bool $transient = false): void
     {
-        $this->app->instance(MobileMoneyGateway::class, new class($accepted, $throws, $transient) implements MobileMoneyGateway
+        $this->bindCustomGateway(function (string $referenceId) use ($accepted, $throws, $transient): MomoRequestToPayResult {
+            if ($throws) {
+                throw new MomoGatewayException(
+                    message: $transient ? 'Timeout opérateur' : 'DEBUG_UPSTREAM_SECRET_DETAIL',
+                    isTransient: $transient,
+                );
+            }
+
+            return new MomoRequestToPayResult($accepted, 'pending', $referenceId);
+        });
+    }
+
+    private function bindCustomGateway(Closure $onRequestToPay): void
+    {
+        $this->app->instance(MobileMoneyGateway::class, new class($onRequestToPay) implements MobileMoneyGateway
         {
             public function __construct(
-                private readonly bool $accepted,
-                private readonly bool $throws,
-                private readonly bool $transient,
+                private readonly Closure $onRequestToPay,
             ) {}
 
             public function requestToPay(
@@ -318,14 +500,7 @@ class MomoPaymentInitiationTest extends TestCase
                 string $currency = 'XOF',
                 string $payerMessage = 'Paiement frais de scolarité',
             ): MomoRequestToPayResult {
-                if ($this->throws) {
-                    throw new MomoGatewayException(
-                        message: $this->transient ? 'Timeout opérateur' : 'DEBUG_UPSTREAM_SECRET_DETAIL',
-                        isTransient: $this->transient,
-                    );
-                }
-
-                return new MomoRequestToPayResult($this->accepted, 'pending', $referenceId);
+                return ($this->onRequestToPay)($referenceId, $amount, $payerPhone, $currency, $payerMessage);
             }
 
             public function getTransactionStatus(string $referenceId): MomoTransactionStatus

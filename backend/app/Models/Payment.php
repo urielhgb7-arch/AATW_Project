@@ -30,6 +30,8 @@ class Payment extends Model
 
     protected $casts = [
         'amount' => 'integer',
+        'allocation_target_snapshot' => 'integer',
+        'allocation_intent_recorded' => 'boolean',
         'status' => PaymentStatus::class,
         'paid_at' => 'datetime',
     ];
