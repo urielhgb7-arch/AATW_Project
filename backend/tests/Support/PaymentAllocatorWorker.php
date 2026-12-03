@@ -1,7 +1,10 @@
 <?php
 
+use App\Enums\StudentFeeStatus;
+use App\Models\Enrollment;
 use App\Models\FeeType;
 use App\Models\Payment;
+use App\Models\StudentFee;
 use App\Services\Payments\PaymentAllocationException;
 use App\Services\Payments\PaymentAllocator;
 use App\Services\Payments\VerifiedMomoPayment;
@@ -35,6 +38,23 @@ try {
             $payment->uuid, 'FIN-'.$payment->uuid, $payment->amount, 'XOF',
         ));
         $result = ['outcome' => $confirmed->outcome, 'case' => $confirmed->reconciliationCaseId];
+    } elseif ($input['action'] === 'mark-overdue-probe') {
+        // Minimal test probe, not the future US-24 job: prove that a stale
+        // candidate is re-read after acquiring locks in the shared order.
+        $candidate = StudentFee::query()->findOrFail($input['id']);
+        $enrollmentId = $candidate->enrollment_id;
+        $outcome = DB::transaction(function () use ($candidate, $enrollmentId): string {
+            Enrollment::withTrashed()->whereKey($enrollmentId)->lockForUpdate()->firstOrFail();
+            $fee = StudentFee::query()->whereKey($candidate->id)->lockForUpdate()->firstOrFail();
+            if ($fee->enrollment_id !== $enrollmentId || $fee->status !== StudentFeeStatus::Pending
+                || $fee->amount_paid >= $fee->amount_due) {
+                return 'unchanged';
+            }
+            $fee->update(['status' => StudentFeeStatus::Overdue]);
+
+            return 'marked';
+        });
+        $result = ['outcome' => $outcome];
     } elseif ($input['action'] === 'change-kind') {
         try {
             FeeType::query()->findOrFail($input['id'])->update(['kind' => 'tuition']);

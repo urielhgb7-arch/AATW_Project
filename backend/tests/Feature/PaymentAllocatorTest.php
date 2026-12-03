@@ -111,6 +111,29 @@ class PaymentAllocatorTest extends TestCase
         $this->assertFee($today, 25, StudentFeeStatus::Partial);
     }
 
+    public function test_benin_business_date_does_not_depend_on_the_application_timezone(): void
+    {
+        $previousPhpTimezone = date_default_timezone_get();
+        $previousAppTimezone = config('app.timezone');
+        try {
+            config(['app.timezone' => 'Pacific/Honolulu']);
+            date_default_timezone_set('Pacific/Honolulu');
+            CarbonImmutable::setTestNow('2026-01-01 23:30:00 UTC');
+            $enrollment = Enrollment::factory()->create();
+            $expired = $this->fee($enrollment, 'tuition', 100, '2026-01-01');
+            $dueToday = $this->fee($enrollment, 'general', 100, '2026-01-02');
+
+            app(PaymentAllocator::class)->allocate($this->payment($enrollment, 30), $expired->id);
+            app(PaymentAllocator::class)->allocate($this->payment($enrollment, 30), $dueToday->id);
+
+            $this->assertFee($expired, 30, StudentFeeStatus::Overdue);
+            $this->assertFee($dueToday, 30, StudentFeeStatus::Partial);
+        } finally {
+            date_default_timezone_set($previousPhpTimezone);
+            config(['app.timezone' => $previousAppTimezone]);
+        }
+    }
+
     public function test_partial_payment_keeps_an_expired_fee_overdue_then_full_payment_marks_it_paid(): void
     {
         CarbonImmutable::setTestNow('2026-01-03 12:00:00 UTC');
