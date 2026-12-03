@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
+use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
 use App\Http\Middleware\RequireReferenceRole;
 use App\Models\AcademicYear;
@@ -82,6 +83,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- US-25 / US-26 Espèces et remboursements (Amos, Elziana) ----------
 
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
+    Route::post('/notifications/reminders/run', [ReminderController::class, 'run'])
+        ->middleware(['role:admin', 'throttle:5,1']);
 
     // --- US-34 / US-35 / US-36 Statistiques et exports (Stane, Amos, Elziana)
 
