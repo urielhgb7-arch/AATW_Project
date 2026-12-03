@@ -16,6 +16,7 @@ use App\Services\Payments\VerifiedPaymentEvidence;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -214,9 +215,9 @@ class MomoPaymentService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, StudentFee>  $fees
+     * @param  Collection<int, StudentFee>  $fees
      */
-    private function computeAvailableBalance($fees, int $pendingAmount, ?int $studentFeeId): int
+    private function computeAvailableBalance(Collection $fees, int $pendingAmount, ?int $studentFeeId): int
     {
         foreach ($fees as $fee) {
             try {

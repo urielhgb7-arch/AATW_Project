@@ -276,7 +276,7 @@ class MomoPaymentInitiationTest extends TestCase
         $baselineLevel = DB::connection()->transactionLevel();
         $observedBeforeGateway = [];
 
-        $this->bindCustomGateway(function (string $referenceId) use ($baselineLevel, &$observedBeforeGateway): MomoRequestToPayResult {
+        $this->bindCustomGateway(function (string $referenceId) use (&$observedBeforeGateway): MomoRequestToPayResult {
             $stored = Payment::query()->where('uuid', $referenceId)->firstOrFail();
             $observedBeforeGateway = [
                 'transaction_level' => DB::connection()->transactionLevel(),
@@ -487,11 +487,9 @@ class MomoPaymentInitiationTest extends TestCase
 
     private function bindCustomGateway(Closure $onRequestToPay): void
     {
-        $this->app->instance(MobileMoneyGateway::class, new class($onRequestToPay) implements MobileMoneyGateway
+        $gateway = new class implements MobileMoneyGateway
         {
-            public function __construct(
-                private readonly Closure $onRequestToPay,
-            ) {}
+            public ?Closure $handler = null;
 
             public function requestToPay(
                 string $referenceId,
@@ -500,7 +498,7 @@ class MomoPaymentInitiationTest extends TestCase
                 string $currency = 'XOF',
                 string $payerMessage = 'Paiement frais de scolarité',
             ): MomoRequestToPayResult {
-                return ($this->onRequestToPay)($referenceId, $amount, $payerPhone, $currency, $payerMessage);
+                return ($this->handler)($referenceId, $amount, $payerPhone, $currency, $payerMessage);
             }
 
             public function getTransactionStatus(string $referenceId): MomoTransactionStatus
@@ -512,6 +510,9 @@ class MomoPaymentInitiationTest extends TestCase
             {
                 return true;
             }
-        });
+        };
+
+        $gateway->handler = $onRequestToPay;
+        $this->app->instance(MobileMoneyGateway::class, $gateway);
     }
 }
