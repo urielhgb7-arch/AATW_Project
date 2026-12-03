@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Payment;
 use App\Observers\AuditObserver;
+use App\Policies\PaymentPolicy;
 use App\Support\AuditSubjects;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -30,5 +33,7 @@ class AppServiceProvider extends ServiceProvider
         foreach (AuditSubjects::models() as $model) {
             $model::observe(AuditObserver::class);
         }
+
+        Gate::policy(Payment::class, PaymentPolicy::class);
     }
 }
