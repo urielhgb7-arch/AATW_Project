@@ -7,7 +7,9 @@ use App\Models\Enrollment;
 use App\Models\Guardian;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\User;
 use Database\Seeders\DemoSeeder;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -15,7 +17,7 @@ use Tests\TestCase;
 /**
  * US-11 : données de démo.
  * Critères : 2 années (une seule en cours), 6 classes par année, 150 élèves inscrits sur l'année en cours,
- * chacun avec au moins un parent et exactement un payeur.
+ * chacun avec au moins un parent et exactement un payeur ; et chaque parent a son compte `guardian`.
  */
 class DemoSeederTest extends TestCase
 {
@@ -25,7 +27,7 @@ class DemoSeederTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(DemoSeeder::class);
+        $this->seed([RoleSeeder::class, DemoSeeder::class]);
     }
 
     public function test_deux_annees_dont_une_seule_en_cours(): void
@@ -77,6 +79,22 @@ class DemoSeederTest extends TestCase
         foreach (Guardian::pluck('phone_momo') as $phone) {
             $this->assertMatchesRegularExpression('/^\+22901\d{8}$/', $phone);
         }
+    }
+
+    public function test_every_guardian_has_a_guardian_account(): void
+    {
+        $guardians = Guardian::with('user')->get();
+
+        foreach ($guardians as $guardian) {
+            $this->assertNotNull($guardian->user, $guardian->full_name);
+            $this->assertTrue($guardian->user->hasRole('guardian'), $guardian->full_name);
+            $this->assertMatchesRegularExpression('/^parent\d{3}@parents\.test$/', $guardian->user->email);
+        }
+
+        $this->assertSame(
+            $guardians->count(),
+            User::query()->where('email', 'like', 'parent%@parents.test')->count(),
+        );
     }
 
     public function test_un_second_lancement_est_refuse_sans_rien_dupliquer(): void

@@ -2,17 +2,20 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
 use App\Models\AcademicYear;
 use App\Models\Enrollment;
 use App\Models\Guardian;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Faker\Factory as FakerFactory;
 use Faker\Generator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -62,14 +65,24 @@ class DemoSeeder extends Seeder
     /** @var array<string, true> numéros MoMo déjà attribués */
     private array $usedPhones = [];
 
+    // Haché une seule fois pour tout le seed : hacher 140 fois le même mot de passe le ralentirait inutilement.
+    private string $passwordHash;
+
+    // Numéro du dernier compte parent créé, pour parent001@parents.test, parent002@parents.test...
+    private int $accountNumber = 0;
+
     public function run(): void
     {
+        // Idempotent : le seeder fonctionne aussi quand il est appelé seul.
+        $this->call(RoleSeeder::class);
+
         if (AcademicYear::query()->where('label', self::label(self::CURRENT_YEAR))->exists()) {
             throw new RuntimeException('Les données de démo sont déjà en base. Repartir de zéro : php artisan migrate:fresh --seed');
         }
 
         $this->faker = FakerFactory::create('fr_FR');
         $this->faker->seed(self::CURRENT_YEAR);
+        $this->passwordHash = Hash::make('password');
 
         DB::transaction(function () {
             $previousYear = $this->createYear(self::PREVIOUS_YEAR, isCurrent: false);
@@ -224,11 +237,22 @@ class DemoSeeder extends Seeder
 
     private function createGuardian(string $firstName, string $lastName): Guardian
     {
-        // Pas encore de compte utilisateur : les comptes parents arrivent avec US-04 (rôles Spatie).
+        // Un compte par parent de démo : il peut se connecter et payer comme un vrai parent.
+        $phone = $this->newPhone();
+        $user = User::factory()->create([
+            'name' => $firstName.' '.mb_strtoupper($lastName),
+            'email' => sprintf('parent%03d@parents.test', ++$this->accountNumber),
+            'phone' => $phone,
+            'password' => $this->passwordHash,
+            'role' => Role::Guardian->value,
+            'email_verified_at' => now(),
+        ]);
+        $user->assignRole(Role::Guardian->value);
+
         return Guardian::factory()->create([
-            'user_id' => null,
+            'user_id' => $user->id,
             'full_name' => $firstName.' '.mb_strtoupper($lastName),
-            'phone_momo' => $this->newPhone(),
+            'phone_momo' => $phone,
             'email' => $this->faker->boolean(60) ? self::emailFor($firstName, $lastName) : null,
         ]);
     }
