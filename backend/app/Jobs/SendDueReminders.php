@@ -31,25 +31,24 @@ class SendDueReminders implements ShouldQueue
     public array $backoff = [60, 300, 900];
 
     /**
-     * @brief Traite le job ou le diffère à 8h00 s'il s'exécute hors fenêtre autorisée.
+     * @brief Traite le job ou le diffère à 8h00 (`Africa/Porto-Novo`) s'il s'exécute hors fenêtre autorisée.
      *
      * @param  DueReminderService  $reminderService  Service métier d'envoi des rappels.
-     * @return void
      */
     public function handle(DueReminderService $reminderService): void
     {
-        $now = CarbonImmutable::now(config('app.timezone'));
+        $now = CarbonImmutable::now(DueReminderService::SCHOOL_TIMEZONE);
 
-        if (! $reminderService->isWithinSendingWindow($now)) {
-            $nextWindow = $now->hour >= 20
-                ? $now->addDay()->setTime(8, 0)
-                : $now->setTime(8, 0);
-
-            $this->release(max(60, $now->diffInSeconds($nextWindow)));
+        if ($reminderService->isWithinSendingWindow($now)) {
+            $reminderService->sendDueReminders($now);
 
             return;
         }
 
-        $reminderService->sendDueReminders($now);
+        $nextWindow = $now->hour >= 20
+            ? $now->addDay()->setTime(8, 0)
+            : $now->setTime(8, 0);
+
+        $this->release(max(60, $now->diffInSeconds($nextWindow)));
     }
 }
