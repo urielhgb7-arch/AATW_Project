@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
+use App\Http\Controllers\Webhooks\MomoWebhookController;
 use App\Http\Middleware\RequireReferenceRole;
 use App\Models\AcademicYear;
 use App\Models\FeeSchedule;
@@ -92,3 +93,5 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // --- US-18 Webhook Mobile Money (Gloria) — hors auth, vérifié par signature
+
+Route::post('/webhooks/momo', MomoWebhookController::class)->name('webhooks.momo');
