@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AcademicYearController;
 use App\Http\Controllers\Api\V1\AuditLogController;
+use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
@@ -76,6 +77,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- US-13 Élèves et parents (Elziana) --------------------------------
 
     // --- US-14 / US-15 Inscriptions et relevés (Amos, Elziana) ------------
+    Route::post('enrollments', [EnrollmentController::class, 'store']);
+    Route::post('enrollments/{enrollment}/confirm', [EnrollmentController::class, 'confirm']);
+    Route::get('enrollments', [EnrollmentController::class, 'index']);
+    Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
 
     // --- US-17 Paiement MoMo (Uriel) ---------------------------------------
 
