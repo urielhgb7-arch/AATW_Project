@@ -4,9 +4,11 @@
 node_modules/
 vendor/
 frontend/dist/
+design/flamboyants/dist/
 backend/storage/*.key
 backend/.phpunit.result.cache
 backend/.phpunit.cache/
 .DS_Store
 .idea/
 .vscode/
+*.bundle
