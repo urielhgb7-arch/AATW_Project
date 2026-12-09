@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
+use App\Events\PaymentFailed;
+use App\Events\PaymentSucceeded;
 use App\Models\Enrollment;
 use App\Models\Guardian;
 use App\Models\NotificationLog;
@@ -240,6 +242,42 @@ class PaymentNotifierTest extends TestCase
         $this->assertDatabaseHas('notification_logs', [
             'guardian_id' => $guardian->id,
             'channel' => NotificationLogger::CHANNEL_IN_APP,
+            'status' => NotificationLogger::STATUS_QUEUED,
+        ]);
+    }
+
+    public function test_the_payment_succeeded_event_notifies_the_parent(): void
+    {
+        Notification::fake();
+
+        [, $guardian, $payment] = $this->enrollmentWithPayer(25000);
+
+        event(new PaymentSucceeded($payment));
+
+        Notification::assertSentTo($guardian->user, PaymentSucceededNotification::class);
+
+        $this->assertDatabaseHas('notification_logs', [
+            'guardian_id' => $guardian->id,
+            'template_key' => 'payment_succeeded',
+            'status' => NotificationLogger::STATUS_QUEUED,
+        ]);
+    }
+
+    public function test_the_payment_failed_event_notifies_the_parent(): void
+    {
+        Notification::fake();
+
+        [, $guardian, $payment] = $this->enrollmentWithPayer(25000, [], [
+            'status' => PaymentStatus::Failed,
+        ]);
+
+        event(new PaymentFailed($payment, 'SIMULATED_FAILURE'));
+
+        Notification::assertSentTo($guardian->user, PaymentFailedNotification::class);
+
+        $this->assertDatabaseHas('notification_logs', [
+            'guardian_id' => $guardian->id,
+            'template_key' => 'payment_failed',
             'status' => NotificationLogger::STATUS_QUEUED,
         ]);
     }
