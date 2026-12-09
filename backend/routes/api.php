@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AcademicYearController;
 use App\Http\Controllers\Api\V1\AuditLogController;
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
@@ -36,8 +37,16 @@ use Illuminate\Support\Facades\Route;
 Route::get('/ping', fn () => response()->json(['status' => 'ok']))->name('api.ping');
 
 // --- US-03 Authentification (Elziana) ------------------------------------
+// Route publique (l'utilisateur n'a pas encore de jeton) : 5 essais par minute, voir AppServiceProvider.
+Route::post('/auth/login', [AuthController::class, 'login'])
+    ->middleware('throttle:login')
+    ->name('api.auth.login');
 
 Route::middleware('auth:sanctum')->group(function () {
+    // --- US-03 Authentification : routes protégées (Elziana) -------------
+    Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
+    Route::get('/auth/me', [AuthController::class, 'me'])->name('api.auth.me');
+
     // --- US-04 Rôles et droits (Amos) ------------------------------------
 
     // TODO(US-12): Repointer cette route de test vers une vraie route /api/v1 protégée.
