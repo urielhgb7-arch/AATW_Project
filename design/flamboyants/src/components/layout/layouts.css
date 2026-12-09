@@ -1,0 +1,37 @@
+/* Le logo et les deux coquilles : la barre du parent, la colonne de gestion. */
+.marque {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--encre);
+  text-decoration: none;
+}
+.marque-signe {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--profond);
+}
+.marque-texte {
+  display: grid;
+  line-height: 1.2;
+}
+.marque-texte b {
+  font-weight: 600;
+  font-size: 15px;
+}
+.marque-texte small {
+  color: var(--gris);
+  font-size: 12px;
+}
+.marque.clair {
+  color: var(--sur-profond);
+}
+.marque.clair .marque-signe {
+  background: var(--profond-2);
+}
+.marque.clair small {
+  color: var(--sur-profond-gris);
+}

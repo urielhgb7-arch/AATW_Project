@@ -1,0 +1,420 @@
+/* La structure des deux coquilles : colonne de gestion, barre du parent. */
+
+/* ─── Barre commune ───────────────────────────────────────────────────── */
+.barre-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notif {
+  position: relative;
+}
+.notif .bouton {
+  position: relative;
+}
+.notif-point {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--flamme);
+  box-sizing: content-box;
+}
+.notif-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+.notif-panneau {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 31;
+  width: min(320px, calc(100vw - 32px));
+  padding: 8px;
+  box-shadow: var(--ombre-haute);
+  animation: modale-entre 380ms var(--courbe) both;
+}
+.notif-titre {
+  padding: 8px 10px;
+  color: var(--gris);
+  font-size: 13px;
+  font-weight: 600;
+}
+.notif-ligne {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  transition: background-color var(--d-survol);
+}
+.notif-ligne:hover {
+  background: var(--voile);
+}
+.notif-ligne b {
+  font-weight: 600;
+}
+.notif-ligne small {
+  color: var(--gris);
+  font-size: 12px;
+}
+
+/* ─── Coquille de gestion ─────────────────────────────────────────────── */
+.gestion {
+  --colonne: 264px;
+  min-height: 100svh;
+}
+.colonne {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: var(--colonne);
+  overflow: hidden;
+  background: var(--profond);
+  color: var(--sur-profond);
+}
+.colonne-tete {
+  display: block;
+  padding: 22px 20px;
+  border-bottom: 1px solid rgb(243 238 226 / 0.08);
+  text-decoration: none;
+}
+.colonne-nav {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 20px 12px;
+}
+.colonne-nav > p {
+  padding: 0 12px 10px;
+  color: var(--sur-profond-gris);
+  font-size: 12px;
+  font-weight: 600;
+}
+.colonne-indic {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  z-index: 0;
+  border-radius: 10px;
+  background: var(--profond-2);
+  transition: transform 520ms var(--courbe), height 520ms var(--courbe);
+}
+.colonne-indic::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--flamme);
+}
+.colonne-lien {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--sur-profond-gris);
+  font-size: 15px;
+  text-decoration: none;
+  transition: color var(--d-survol), background-color var(--d-survol);
+}
+.colonne-lien:hover {
+  color: var(--sur-profond);
+  background: rgb(243 238 226 / 0.04);
+}
+.colonne-lien[aria-current='page'] {
+  color: var(--sur-profond);
+  font-weight: 600;
+  background: transparent;
+}
+.colonne-lien span {
+  flex: 1;
+}
+.colonne-compte {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--flamme);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.colonne-fleur {
+  position: absolute;
+  bottom: 40px;
+  left: -70px;
+  opacity: 0.16;
+  transform: rotate(18deg);
+  pointer-events: none;
+}
+.colonne-pied {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 20px;
+  border-top: 1px solid rgb(243 238 226 / 0.08);
+  background: var(--profond);
+}
+.colonne-pied .avatar {
+  background: var(--profond-2);
+  color: var(--sur-profond);
+}
+.colonne-pied > span:not(.avatar) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.colonne-pied b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.colonne-pied small {
+  color: var(--sur-profond-gris);
+  font-size: 12px;
+}
+.colonne-sortie {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--sur-profond-gris);
+  transition: color var(--d-survol), background-color var(--d-survol);
+}
+.colonne-sortie:hover {
+  color: var(--sur-profond);
+  background: var(--profond-2);
+}
+.colonne-voile {
+  display: none;
+}
+
+.gestion-corps {
+  min-height: 100svh;
+  margin-left: var(--colonne);
+}
+.barre {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 72px;
+  padding: 0 32px 0 48px;
+  border-bottom: 1px solid var(--trait);
+  background: color-mix(in srgb, var(--fond) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.barre-titre {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.barre-titre b {
+  font-weight: 600;
+  font-size: 15px;
+}
+.barre-titre small {
+  color: var(--gris);
+  font-size: 13px;
+}
+.barre-menu {
+  display: none !important;
+}
+.burger,
+.burger::before,
+.burger::after {
+  display: block;
+  width: 16px;
+  height: 1.7px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.burger {
+  position: relative;
+}
+.burger::before,
+.burger::after {
+  content: '';
+  position: absolute;
+}
+.burger::before {
+  top: -5px;
+}
+.burger::after {
+  top: 5px;
+}
+
+.rideau-cadre {
+  display: grid;
+}
+.rideau-scene {
+  grid-area: 1 / 1;
+  min-width: 0;
+  background: var(--fond);
+}
+.rideau-scene.sortante {
+  pointer-events: none;
+}
+
+/* ─── Coquille parent ─────────────────────────────────────────────────── */
+.parent-barre {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  height: 76px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--trait);
+  background: color-mix(in srgb, var(--fond) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.parent-marque {
+  text-decoration: none;
+}
+.parent-onglets {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-self: stretch;
+  flex: 1;
+}
+.parent-onglets a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--gris);
+  font-size: 15px;
+  text-decoration: none;
+  transition: color var(--d-survol);
+}
+.parent-onglets a:hover {
+  color: var(--encre);
+}
+.parent-onglets a[aria-current='page'] {
+  color: var(--encre);
+  font-weight: 600;
+}
+.parent-onglet-icone {
+  display: none;
+}
+.parent-trait {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--marque);
+  transition: transform 520ms var(--courbe), width 520ms var(--courbe);
+}
+.parent-page .page {
+  margin: 0 auto;
+}
+
+/* ─── Tablette et téléphone ───────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .colonne {
+    transform: translateX(-100%);
+    transition: transform 420ms var(--courbe-panneau);
+  }
+  .menu-ouvert .colonne {
+    transform: none;
+  }
+  .menu-ouvert .colonne-voile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    background: rgb(10 22 17 / 0.42);
+  }
+  .gestion-corps {
+    margin-left: 0;
+  }
+  .barre {
+    padding: 0 16px;
+  }
+  .barre-menu {
+    display: inline-flex !important;
+  }
+}
+@media (max-width: 860px) {
+  .parent-barre {
+    gap: 12px;
+    padding: 0 16px;
+    /* Le flou ferait de la barre le repère des onglets fixés en bas : sur
+       téléphone, la barre est pleine et les onglets restent au pouce. */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--fond);
+  }
+  .parent-marque .marque-texte small {
+    display: none;
+  }
+  .parent-onglets {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    justify-content: space-around;
+    gap: 0;
+    height: 64px;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--trait);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .parent-onglets a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    flex: 1;
+    padding: 0;
+    font-size: 12px;
+  }
+  .parent-onglet-icone {
+    display: block;
+  }
+  .parent-trait {
+    top: -1px;
+    bottom: auto;
+  }
+  .parent-barre .barre-actions {
+    margin-left: auto;
+  }
+  .parent .demo {
+    bottom: 76px;
+  }
+}
+@media (max-width: 720px) {
+  .barre-titre small {
+    display: none;
+  }
+}
