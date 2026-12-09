@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
+use App\Http\Controllers\Api\V1\MomoPaymentController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
 use App\Http\Middleware\RequireReferenceRole;
 use App\Models\AcademicYear;
@@ -83,6 +84,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
 
     // --- US-17 Paiement MoMo (Uriel) ---------------------------------------
+    Route::post('/payments/momo', [MomoPaymentController::class, 'store'])
+        ->middleware('throttle:10,1');
+    Route::get('/payments/{uuid}', [MomoPaymentController::class, 'show'])
+        ->whereUuid('uuid')
+        ->middleware('throttle:60,1');
 
     // --- US-25 / US-26 Espèces et remboursements (Amos, Elziana) ----------
 
