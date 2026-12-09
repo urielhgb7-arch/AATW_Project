@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Api\V1\AcademicYearController;
 use App\Http\Controllers\Api\V1\AuditLogController;
+use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
+use App\Http\Controllers\Api\V1\MomoPaymentController;
 use App\Http\Controllers\Api\V1\NotificationLogController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
 use App\Http\Controllers\Webhooks\MomoWebhookController;
@@ -78,8 +80,17 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- US-13 Élèves et parents (Elziana) --------------------------------
 
     // --- US-14 / US-15 Inscriptions et relevés (Amos, Elziana) ------------
+    Route::post('enrollments', [EnrollmentController::class, 'store']);
+    Route::post('enrollments/{enrollment}/confirm', [EnrollmentController::class, 'confirm']);
+    Route::get('enrollments', [EnrollmentController::class, 'index']);
+    Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
 
     // --- US-17 Paiement MoMo (Uriel) ---------------------------------------
+    Route::post('/payments/momo', [MomoPaymentController::class, 'store'])
+        ->middleware('throttle:10,1');
+    Route::get('/payments/{uuid}', [MomoPaymentController::class, 'show'])
+        ->whereUuid('uuid')
+        ->middleware('throttle:60,1');
 
     // --- US-25 / US-26 Espèces et remboursements (Amos, Elziana) ----------
 

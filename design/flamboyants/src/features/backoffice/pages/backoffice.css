@@ -1,0 +1,938 @@
+/* Les écrans de gestion : tableau de bord, tables, décision, guichet. */
+
+/* ─── Le bento du tableau de bord ─────────────────────────────────────── */
+.bento {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.tuile {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px;
+  min-height: 190px;
+}
+.tuile-titre {
+  color: var(--gris);
+  font-size: 14px;
+}
+.tuile-chiffre {
+  margin-top: auto;
+  font-size: clamp(40px, 3.6vw, 54px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.tuile-unite {
+  color: var(--gris);
+  font-size: 13px;
+}
+.variation {
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.variation.hausse {
+  background: color-mix(in srgb, var(--marque) 12%, transparent);
+  color: var(--marque);
+}
+.variation.baisse {
+  background: color-mix(in srgb, var(--flamme) 12%, transparent);
+  color: var(--flamme);
+}
+.tuile-impayes .tuile-chiffre {
+  color: var(--flamme);
+}
+.tuile-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.tuile-lien:hover .avance {
+  transform: translateX(3px);
+}
+.tuile-lien .avance {
+  transition: transform var(--d-etat) var(--courbe);
+}
+
+.tuile-recouvrement {
+  grid-row: span 2;
+  background: var(--profond);
+  border-color: transparent;
+  color: var(--sur-profond);
+  --flamme-fleur: #ef5432;
+}
+.tuile-recouvrement .tuile-titre,
+.tuile-recouvrement p {
+  position: relative;
+  color: var(--sur-profond-gris);
+}
+.tuile-recouvrement p b {
+  color: var(--sur-profond);
+}
+.tuile-fleur {
+  position: absolute;
+  right: -150px;
+  bottom: -170px;
+  opacity: 0.95;
+  pointer-events: none;
+}
+.tuile-fleur svg {
+  transform: rotate(-24deg);
+}
+.anneau-taux {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 210px;
+  height: 210px;
+  margin: 18px 0 18px;
+}
+.anneau-taux svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.anneau-taux circle {
+  fill: none;
+  stroke-width: 9;
+}
+.anneau-taux-fond {
+  stroke: var(--profond-2);
+}
+.anneau-taux-plein {
+  stroke: #7fd0a9;
+  stroke-linecap: round;
+  stroke-dashoffset: var(--vide);
+  transition: stroke-dashoffset 1.6s var(--courbe) 200ms;
+}
+.vu .anneau-taux-plein {
+  stroke-dashoffset: var(--plein);
+}
+.anneau-taux-valeur {
+  font-size: 48px;
+  line-height: 1;
+}
+.tuile-recouvrement p {
+  max-width: 26ch;
+  font-size: 14px;
+}
+
+.tuile-large {
+  grid-column: span 2;
+  flex-direction: row;
+  align-items: center;
+  gap: 32px;
+  min-height: 0;
+}
+.tuile-large > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tuile-large .tuile-chiffre {
+  margin-top: 6px;
+}
+.circuit-mini {
+  display: flex;
+  gap: 28px;
+  flex: 1;
+  margin: 0;
+  padding: 0 0 0 32px;
+  border-left: 1px solid var(--trait);
+  list-style: none;
+}
+.circuit-mini li {
+  display: grid;
+}
+.circuit-mini b {
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1;
+}
+.circuit-mini li:first-child b {
+  color: var(--or);
+}
+.circuit-mini span {
+  color: var(--gris);
+  font-size: 13px;
+}
+
+/* ─── L'histogramme ───────────────────────────────────────────────────── */
+.graphique-carte {
+  padding: 24px 28px 20px;
+}
+.graphique-tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.graphique-tete h2,
+.section-tete h2 {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.graphique-tete p,
+.section-tete p {
+  margin-top: 4px;
+  color: var(--gris);
+  font-size: 14px;
+}
+.graphique-tete select {
+  width: auto;
+}
+.graphique {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  margin-top: 24px;
+}
+.graphique-axe {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 260px;
+  color: var(--gris);
+  font-size: 12px;
+  text-align: right;
+  translate: 0 -7px;
+}
+.graphique-zone {
+  position: relative;
+}
+.graphique-ligne {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--trait);
+}
+.graphique-moyenne {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  border-top: 1px dashed color-mix(in srgb, var(--encre) 40%, transparent);
+  pointer-events: none;
+}
+.graphique-moyenne span {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--gris);
+  font-size: 12px;
+}
+.graphique-barres {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+.barre-mois {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  cursor: default;
+}
+.barre-piste {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 260px;
+}
+.barre-valeur {
+  position: relative;
+  width: min(36px, 60%);
+  border-radius: 8px 8px 3px 3px;
+  background: color-mix(in srgb, var(--marque) 78%, var(--surface));
+  transform-origin: bottom;
+  transform: scaleY(0);
+  transition: background-color var(--d-etat), opacity var(--d-etat);
+}
+.graphique-barres.vu .barre-valeur {
+  transform: none;
+  animation: barre 1.1s var(--courbe) both;
+  animation-delay: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .barre-valeur {
+    transform: none;
+  }
+}
+@keyframes barre {
+  from { transform: scaleY(0); }
+}
+.barre-mois.dernier .barre-valeur,
+.barre-mois.survol .barre-valeur {
+  background: var(--marque);
+}
+.barre-mois.eteinte .barre-valeur {
+  opacity: 0.45;
+}
+.barre-bulle {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--profond);
+  color: var(--sur-profond-gris);
+  font-size: 11px;
+  white-space: nowrap;
+  translate: -50% 0;
+  animation: modale-entre 300ms var(--courbe) both;
+}
+.barre-bulle b {
+  color: var(--sur-profond);
+  font-size: 14px;
+  font-weight: 600;
+}
+.barre-mois-nom {
+  color: var(--gris);
+  font-size: 12px;
+}
+.barre-mois.survol .barre-mois-nom {
+  color: var(--encre);
+  font-weight: 600;
+}
+
+/* ─── Sections et tables ──────────────────────────────────────────────── */
+.section-impayes {
+  margin-top: 40px;
+}
+.section-tete {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.jauge-retard,
+.jauge-situation {
+  display: block;
+  width: 110px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 99px;
+  background: var(--voile);
+  overflow: hidden;
+}
+.jauge-retard i,
+.jauge-situation i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--flamme);
+  transform-origin: left;
+  animation: ruban 1s var(--courbe) 300ms both;
+}
+.jauge-situation i {
+  background: var(--marque);
+}
+.relance-faite {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--marque);
+  font-size: 14px;
+  font-weight: 600;
+  animation: modale-entre 400ms var(--courbe) both;
+}
+.operateur {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.op-logo.esp {
+  background: var(--voile);
+  color: var(--gris);
+}
+
+.menu-ligne {
+  position: relative;
+  display: inline-block;
+}
+.menu-panneau {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 31;
+  display: grid;
+  min-width: 220px;
+  padding: 6px;
+  box-shadow: var(--ombre-haute);
+  animation: modale-entre 320ms var(--courbe) both;
+}
+.menu-panneau button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+  transition: background-color var(--d-survol);
+}
+.menu-panneau button:hover:not(:disabled) {
+  background: var(--voile);
+}
+.menu-panneau button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ─── Décision de remboursement ───────────────────────────────────────── */
+.decision {
+  position: relative;
+  display: grid;
+  gap: 24px;
+}
+.decision-tete h2 {
+  margin-top: 12px;
+}
+.decision-grille {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 28px;
+}
+.decision h3 {
+  margin-bottom: 8px;
+  color: var(--gris);
+  font-size: 13px;
+  font-weight: 600;
+}
+.decision blockquote {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--trait);
+  border-radius: 0 10px 10px 0;
+  background: var(--voile);
+  font-size: 15px;
+}
+.circuit {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.circuit::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--trait);
+}
+.circuit li {
+  position: relative;
+  display: grid;
+  padding-left: 30px;
+}
+.circuit i {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--trait);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.circuit li.fait i {
+  border-color: var(--marque);
+  background: var(--marque);
+}
+.circuit li.refus i {
+  border-color: var(--flamme);
+  background: var(--flamme);
+}
+.circuit b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.circuit small {
+  color: var(--gris);
+  font-size: 13px;
+}
+.decision-actions {
+  display: grid;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--trait);
+}
+.decision-boutons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.tampon {
+  position: absolute;
+  right: 24px;
+  top: 20px;
+  padding: 10px 20px 8px;
+  border: 3px solid currentColor;
+  border-radius: 12px;
+  font-family: var(--serif);
+  font-size: 40px;
+  line-height: 1;
+  pointer-events: none;
+  animation: tampon 560ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.tampon.ok {
+  color: var(--marque);
+}
+.tampon.non {
+  color: var(--flamme);
+}
+@keyframes tampon {
+  from {
+    opacity: 0;
+    transform: rotate(-18deg) scale(1.8);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+/* ─── Paramètres ──────────────────────────────────────────────────────── */
+.onglets {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--trait);
+  overflow-x: auto;
+}
+.onglets button {
+  position: relative;
+  flex: none;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--gris);
+  font-size: 15px;
+  transition: color var(--d-survol);
+}
+.onglets button::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--marque);
+  transform: scaleX(0);
+  transition: transform 420ms var(--courbe);
+}
+.onglets button:hover {
+  color: var(--encre);
+}
+.onglets button[aria-selected='true'] {
+  color: var(--encre);
+  font-weight: 600;
+}
+.onglets button[aria-selected='true']::after {
+  transform: none;
+}
+.onglet-contenu {
+  animation: modale-entre 480ms var(--courbe) both;
+}
+.reglages {
+  display: grid;
+  gap: 24px;
+  max-width: 760px;
+  padding: 28px;
+}
+.reglages .preference:last-child {
+  border-bottom: 0;
+}
+.liste-reglages {
+  max-width: 900px;
+}
+.ligne-reglage {
+  display: grid;
+  grid-template-columns: 1.1fr auto 1.4fr;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--trait);
+}
+.ligne-reglage:last-child {
+  border-bottom: 0;
+}
+.ligne-reglage > b,
+.ligne-reglage .ident b {
+  font-weight: 600;
+}
+.ligne-reglage > span:last-child {
+  color: var(--gris);
+  font-size: 14px;
+}
+
+/* ─── Tiroir du dossier ───────────────────────────────────────────────── */
+.tiroir-corps {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px;
+}
+.tiroir-tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.tiroir-tete .fermer {
+  position: static;
+}
+.tiroir-titre {
+  margin-top: 16px;
+  font-family: var(--serif);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.05;
+}
+.tiroir-sous {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 20px;
+  color: var(--gris);
+}
+.tiroir-cartouche {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 20px;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  background: var(--voile);
+}
+.tiroir-cartouche > div {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+}
+.tiroir-cartouche > div + div {
+  border-left: 1px solid var(--trait);
+}
+.tiroir-cartouche small,
+.tiroir-cartouche span {
+  color: var(--gris);
+  font-size: 13px;
+}
+.tiroir-cartouche b {
+  font-weight: 600;
+}
+.tiroir-cartouche b.serif {
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.tiroir-section {
+  margin: 24px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tiroir .frais-lignes li {
+  grid-template-columns: 1fr auto;
+}
+.tiroir-pied {
+  padding: 16px 28px 20px;
+  border-top: 1px solid var(--trait);
+}
+
+/* ─── Inscription ─────────────────────────────────────────────────────── */
+.etapes {
+  --avance: 0;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 28px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.etapes::before,
+.etapes-trait {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  height: 2px;
+  background: var(--trait);
+}
+.etapes-trait {
+  background: var(--marque);
+  transform-origin: left;
+  transform: scaleX(var(--avance));
+  transition: transform 600ms var(--courbe);
+}
+.etapes li {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 12px;
+  background: var(--surface);
+  color: var(--gris);
+  font-size: 14px;
+}
+.etapes li:last-child {
+  padding-right: 0;
+  padding-left: 12px;
+}
+.etapes li:nth-child(3) {
+  padding-left: 12px;
+}
+.etapes i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--trait);
+  border-radius: 50%;
+  background: var(--surface);
+  font-style: normal;
+  font-size: 13px;
+  transition: background-color var(--d-etat), border-color var(--d-etat), color var(--d-etat);
+}
+.etapes li.courante {
+  color: var(--encre);
+  font-weight: 600;
+}
+.etapes li.courante i {
+  border-color: var(--marque);
+  color: var(--marque);
+}
+.etapes li.faite i {
+  border-color: var(--marque);
+  background: var(--marque);
+  color: var(--sur-marque);
+}
+.etape-cadre {
+  overflow: hidden;
+  margin: 0 -4px;
+  padding: 20px 4px 4px;
+}
+.etape {
+  animation: etape 520ms var(--courbe) both;
+}
+@keyframes etape {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--sens) * 32px));
+  }
+}
+.case.encadre {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--voile);
+}
+.case.encadre span {
+  display: grid;
+}
+.case.encadre b {
+  font-weight: 600;
+  font-size: 15px;
+}
+.case.encadre small {
+  color: var(--gris);
+}
+.recap-inscription {
+  display: grid;
+  gap: 16px;
+}
+.recap-eleve {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.recap-eleve b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.recap-eleve small {
+  color: var(--gris);
+}
+.recap-inscription .frais-lignes li {
+  grid-template-columns: 1fr auto;
+  padding: 10px 0;
+}
+/* Les frais généraux facultatifs : une ligne cochable par frais, le montant à droite. */
+.frais-facultatifs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.frais-facultatifs legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gris);
+}
+.frais-facultatifs .case.encadre {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+/* ─── Guichet ─────────────────────────────────────────────────────────── */
+.guichet {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: 1080px;
+}
+.guichet-form form {
+  display: grid;
+  gap: 20px;
+  padding: 28px;
+}
+.guichet-form .bouton.plein {
+  justify-self: start;
+}
+.montants-rapides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -8px;
+}
+.guichet-cote {
+  display: grid;
+  gap: 16px;
+}
+.guichet-recap {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+.guichet-recap h3 {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+}
+.guichet-recap dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+}
+.guichet-recap dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.guichet-recap dt {
+  color: var(--gris);
+}
+.guichet-recap dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ─── Tablette et téléphone ───────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  .bento {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tuile-recouvrement {
+    grid-row: auto;
+    grid-column: span 2;
+  }
+  .tuile-large {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 860px) {
+  .guichet,
+  .decision-grille {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .bento {
+    grid-template-columns: 1fr;
+  }
+  .tuile-recouvrement,
+  .tuile-large {
+    grid-column: auto;
+  }
+  .tuile-large {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .circuit-mini {
+    padding: 16px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--trait);
+  }
+  .graphique-tete,
+  .section-tete {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .graphique-carte {
+    padding: 20px 16px;
+  }
+  .graphique-barres {
+    gap: 2px;
+  }
+  .barre-mois-nom {
+    font-size: 10px;
+  }
+  .etapes li {
+    font-size: 0;
+    gap: 0;
+  }
+  .etapes li.courante {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .ligne-reglage {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .tiroir-corps {
+    padding: 20px;
+  }
+}
