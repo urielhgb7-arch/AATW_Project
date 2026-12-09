@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
 use App\Http\Controllers\Api\V1\MomoPaymentController;
+use App\Http\Controllers\Api\V1\NotificationLogController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
 use App\Http\Controllers\Webhooks\MomoWebhookController;
 use App\Http\Middleware\RequireReferenceRole;
@@ -94,6 +95,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- US-25 / US-26 Espèces et remboursements (Amos, Elziana) ----------
 
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
+
+    Route::get('/notification-logs', [NotificationLogController::class, 'index'])
+        ->middleware('role:admin|accountant')
+        ->name('api.notification-logs.index');
 
     // --- US-34 / US-35 / US-36 Statistiques et exports (Stane, Amos, Elziana)
 
