@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Phase2;
 
+use Illuminate\Routing\Route as ApiRoute;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -27,7 +28,7 @@ class RouteAuthenticationTest extends TestCase
             $this->assertContains('auth:sanctum', $route->gatherMiddleware(), $route->uri());
 
             $method = collect($route->methods())->first(fn ($method) => $method !== 'HEAD');
-            $uri = '/'.preg_replace('/\{[^}]+\}/', '1', $route->uri());
+            $uri = '/'.$this->sampleUri($route);
 
             $this->json($method, $uri)->assertUnauthorized();
         }
@@ -41,5 +42,30 @@ class RouteAuthenticationTest extends TestCase
         $this->assertNotNull($login, 'La route POST /api/v1/auth/login doit exister.');
         $this->assertNotContains('auth:sanctum', $login->gatherMiddleware());
         $this->assertContains('throttle:login', $login->gatherMiddleware());
+    }
+
+    /**
+     * Remplace chaque paramètre par une valeur qui respecte la contrainte de la route
+     * (ex. whereUuid sur /payments/{uuid}) : sinon la route n'est pas trouvée (404) avant l'auth.
+     */
+    private function sampleUri(ApiRoute $route): string
+    {
+        $candidates = ['1', '00000000-0000-4000-8000-000000000001', 'demo'];
+
+        return preg_replace_callback('/\{([^}?]+)\??\}/', function (array $match) use ($route, $candidates): string {
+            $pattern = $route->wheres[$match[1]] ?? null;
+
+            if ($pattern === null) {
+                return '1';
+            }
+
+            foreach ($candidates as $candidate) {
+                if (preg_match('#^(?:'.$pattern.')$#u', $candidate) === 1) {
+                    return $candidate;
+                }
+            }
+
+            $this->fail("Aucune valeur d'exemple ne respecte la contrainte de {$match[1]} sur {$route->uri()}.");
+        }, $route->uri());
     }
 }
