@@ -10,7 +10,7 @@ const pages = ['/', '/connexion', '/adresse-inconnue'];
 test('la page de connexion affiche son titre', async ({ page }) => {
   await page.goto('/connexion');
 
-  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Accéder à votre espace' })).toBeVisible();
 });
 
 test('une adresse inconnue affiche la page introuvable', async ({ page }) => {
