@@ -1271,6 +1271,13 @@ paths:
     get:
       tags: [Statistiques]
       summary: Indicateurs clés
+      description: >-
+        Situation actuelle des frais non exonérés des inscriptions non annulées et non supprimées.
+        La période filtre la date d'échéance des frais ; les paiements affectés et les
+        soldes sont ceux connus au moment de la requête. refunds_processed est la somme
+        des remboursements traités durant la période pour ce même périmètre de frais.
+        Sans période, enrolled_students compte tous les élèves des inscriptions actives ;
+        avec période, seulement ceux ayant des frais dans le périmètre.
       operationId: statsOverview
       x-roles: [admin, accountant]
       parameters:
@@ -1284,14 +1291,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/StatsOverview" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "503":
+          description: Données financières incohérentes ou calcul net non représentable sans approximation.
+
   /stats/collection-by-class:
     get:
       tags: [Statistiques]
       summary: Taux de recouvrement par classe
+      description: >-
+        Situation actuelle par classe avec les mêmes frais et filtres d'échéance que
+        overview. Une classe sans frais est incluse avec des montants et un taux à zéro.
       operationId: statsCollectionByClass
       x-roles: [admin, accountant]
       parameters:
         - $ref: "#/components/parameters/AcademicYearFilter"
+        - { name: class_id, in: query, schema: { type: integer, minimum: 1 } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
       responses:
         "200":
           description: Une ligne par classe
@@ -1310,14 +1329,28 @@ paths:
                         amount_due: { $ref: "#/components/schemas/Amount" }
                         amount_paid: { $ref: "#/components/schemas/Amount" }
                         collection_rate: { type: number, description: "0 à 1" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "503":
+          description: Données financières incohérentes ou calcul net non représentable sans approximation.
+
   /stats/payments-timeline:
     get:
       tags: [Statistiques]
       summary: Recettes par période
+      description: >-
+        Flux nets datés selon paid_at pour les encaissements et processed_at pour les
+        remboursements, convertis d'UTC en Africa/Porto-Novo. Les dates sont inclusives.
+        Les paiements des inscriptions annulées ou supprimées restent dans l'historique.
+        Le remboursement est compté une seule fois ; une période ou un mode négatif
+        ne peut pas être représenté par Amount et entraîne 503. Les semaines commencent
+        le lundi. Les périodes sans mouvement ne sont pas ajoutées.
       operationId: statsPaymentsTimeline
       x-roles: [admin, accountant]
       parameters:
         - $ref: "#/components/parameters/AcademicYearFilter"
+        - { name: class_id, in: query, schema: { type: integer, minimum: 1 } }
         - { name: granularity, in: query, schema: { type: string, enum: [day, week, month], default: week } }
         - $ref: "#/components/parameters/From"
         - $ref: "#/components/parameters/To"
@@ -1340,10 +1373,21 @@ paths:
                         by_method:
                           type: object
                           additionalProperties: { $ref: "#/components/schemas/Amount" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "503":
+          description: Données financières incohérentes ou calcul net non représentable sans approximation.
+
   /stats/overdue:
     get:
       tags: [Statistiques]
       summary: Impayés (élèves avec au moins une ligne en retard)
+      description: >-
+        Somme des soldes des frais overdue non exonérés et appartenant à des inscriptions
+        non annulées et non supprimées. La période filtre la date d'échéance. La date
+        métier est en Africa/Porto-Novo. Le suivi dépend de l'exécution correcte d'US-24.
+        Les totaux portent sur toutes les lignes filtrées, indépendamment de la page.
       operationId: statsOverdue
       x-roles: [admin, accountant]
       parameters:
@@ -1351,6 +1395,8 @@ paths:
         - $ref: "#/components/parameters/PerPage"
         - $ref: "#/components/parameters/AcademicYearFilter"
         - { name: class_id, in: query, schema: { type: integer } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
       responses:
         "200":
           description: Liste paginée
@@ -1373,6 +1419,12 @@ paths:
                         oldest_due_date: { type: string, format: date }
                         days_late: { type: integer }
                   meta: { $ref: "#/components/schemas/PageMeta" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "503":
+          description: Données financières incohérentes ou calcul net non représentable sans approximation.
+
   /stats/export:
     get:
       tags: [Statistiques]
