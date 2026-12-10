@@ -9,10 +9,13 @@ use App\Http\Controllers\Api\V1\FeeTypeController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
 use App\Http\Controllers\Api\V1\MomoPaymentController;
 use App\Http\Controllers\Api\V1\NotificationLogController;
+use App\Http\Controllers\Api\V1\OverdueStatsController;
 use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
+use App\Http\Controllers\Api\V1\StatsController;
 use App\Http\Controllers\Webhooks\MomoWebhookController;
 use App\Http\Middleware\RequireReferenceRole;
+use App\Http\Middleware\RequireStatsRole;
 use App\Models\AcademicYear;
 use App\Models\FeeSchedule;
 use App\Models\FeeType;
@@ -113,6 +116,12 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('api.notification-logs.index');
 
     // --- US-34 / US-35 / US-36 Statistiques et exports (Stane, Amos, Elziana)
+    Route::middleware(RequireStatsRole::class)->group(function (): void {
+        Route::get('/stats/overview', [StatsController::class, 'overview'])->name('api.stats.overview');
+        Route::get('/stats/collection-by-class', [StatsController::class, 'collectionByClass'])->name('api.stats.collection-by-class');
+        Route::get('/stats/payments-timeline', [StatsController::class, 'timeline'])->name('api.stats.payments-timeline');
+        Route::get('/stats/overdue', OverdueStatsController::class)->name('api.stats.overdue');
+    });
 
     // --- US-27 Journal d'audit (Laurel) ----------------------------------
     Route::get('/audit-logs', [AuditLogController::class, 'index'])
