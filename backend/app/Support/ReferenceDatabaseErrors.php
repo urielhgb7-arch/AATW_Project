@@ -35,7 +35,8 @@ final class ReferenceDatabaseErrors
 
             throw $exception;
         } catch (QueryException $exception) {
-            if ($exception->getCode() === '23503') {
+            // 23503 (PostgreSQL ≤ 16) ou 23001 (versions récentes) : clé étrangère refusant la suppression.
+            if (in_array($exception->getCode(), ['23503', '23001'], true)) {
                 abort(409, 'La ressource est utilisee ou une reference a ete supprimee.');
             }
 
