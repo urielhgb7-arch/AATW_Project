@@ -3,6 +3,8 @@ export const paths = {
   login: '/connexion',
   dashboard: '/tableau-de-bord',
   settings: '/parametres',
+  cashDesk: '/caisse',
+  refunds: '/remboursements',
 } as const;
 
 export const settingsPaths = {

@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, useRoutes, type RouteObject } from 'react-router-dom';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { CashDeskPage } from '@/features/payments/pages/CashDeskPage';
+import { RefundsPage } from '@/features/refunds/pages/RefundsPage';
 import { AcademicYearsPage } from '@/features/settings/pages/AcademicYearsPage';
 import { ClassesPage } from '@/features/settings/pages/ClassesPage';
 import { FeeSchedulesPage } from '@/features/settings/pages/FeeSchedulesPage';
@@ -18,6 +20,8 @@ const DashboardPage = lazy(() => import('@/features/stats/pages/DashboardPage').
 const routes: RouteObject[] = [
   { path: paths.home, element: <HomePage /> },
   { path: paths.login, element: <LoginPage /> },
+  { path: paths.cashDesk, element: <CashDeskPage /> },
+  { path: paths.refunds, element: <RefundsPage /> },
   {
     path: paths.dashboard,
     element: (
