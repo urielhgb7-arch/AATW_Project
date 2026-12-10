@@ -4,6 +4,7 @@
 node_modules/
 vendor/
 frontend/dist/
+design/flamboyants/dist/
 backend/storage/*.key
 backend/.phpunit.result.cache
 backend/.phpunit.cache/
@@ -12,3 +13,4 @@ backend/.phpunit.cache/
 .vscode/
 frontend/test-results/
 frontend/playwright-report/
+*.bundle
