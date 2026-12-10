@@ -1,6 +1,7 @@
 export const paths = {
   home: '/',
   login: '/connexion',
+  dashboard: '/tableau-de-bord',
   settings: '/parametres',
 } as const;
 
