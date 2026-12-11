@@ -48,6 +48,11 @@ class PaymentPolicy
         return $user->hasAnyRole(['accountant', 'secretary']);
     }
 
+    public function createCash(User $user, Enrollment $enrollment): bool
+    {
+        return $user->hasAnyRole(['accountant', 'secretary']);
+    }
+
     /**
      * @brief Détermine si l'utilisateur peut initier un paiement MoMo pour une inscription.
      *

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AcademicYearController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CashPaymentController;
 use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
@@ -106,6 +107,11 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('throttle:60,1');
 
     // --- US-25 / US-26 Espèces et remboursements (Amos, Elziana) ----------
+    Route::post('/payments/cash', [CashPaymentController::class, 'store'])
+        ->name('api.payments.cash.store');
+    Route::get('/payments/{uuid}/receipt', [CashPaymentController::class, 'receipt'])
+        ->whereUuid('uuid')
+        ->name('api.payments.receipt');
 
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
     Route::post('/notifications/reminders/run', [ReminderController::class, 'run'])
