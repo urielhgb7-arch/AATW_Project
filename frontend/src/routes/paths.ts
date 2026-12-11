@@ -3,6 +3,7 @@ export const paths = {
   login: '/connexion',
   dashboard: '/tableau-de-bord',
   settings: '/parametres',
+  newEnrollment: '/inscriptions/nouvelle',
 } as const;
 
 export const settingsPaths = {
