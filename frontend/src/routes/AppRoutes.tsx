@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, useRoutes, type RouteObject } from 'react-router-dom';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { EnrollmentWizardPage } from '@/features/enrollments/pages/EnrollmentWizardPage';
 import { AcademicYearsPage } from '@/features/settings/pages/AcademicYearsPage';
 import { ClassesPage } from '@/features/settings/pages/ClassesPage';
 import { FeeSchedulesPage } from '@/features/settings/pages/FeeSchedulesPage';
@@ -26,6 +27,7 @@ const routes: RouteObject[] = [
       </Suspense>
     ),
   },
+  { path: paths.newEnrollment, element: <EnrollmentWizardPage /> },
   {
     path: paths.settings,
     element: <SettingsLayout />,

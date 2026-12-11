@@ -16,6 +16,7 @@ export function HomePage() {
         </p>
       )}
       {user && user.role !== 'guardian' && <Link to={paths.settings}>Paramètres</Link>}
+      {user && (user.role === 'admin' || user.role === 'secretary') && <Link to={paths.newEnrollment}>Inscrire un élève</Link>}
     </main>
   );
 }
