@@ -9,6 +9,8 @@ export const paths = {
   parent: '/espace-parent',
   /** US-26 / US-32 : circuit des remboursements (admin, comptable). */
   refunds: '/remboursements',
+  /** US-20 : assistant d'inscription (admin, secrétariat). */
+  newEnrollment: '/inscriptions/nouvelle',
 } as const;
 
 export const settingsPaths = {

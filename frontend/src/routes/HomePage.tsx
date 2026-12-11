@@ -18,6 +18,12 @@ export function HomePage() {
       {user && user.role !== 'guardian' && (
         <nav aria-label="Accès rapides">
           <Link to={paths.settings}>Paramètres</Link>
+          {(user.role === 'admin' || user.role === 'secretary') && (
+            <>
+              {' · '}
+              <Link to={paths.newEnrollment}>Inscrire un élève</Link>
+            </>
+          )}
           {(user.role === 'admin' || user.role === 'accountant') && (
             <>
               {' · '}
