@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, useRoutes, type RouteObject } from 'react-router-dom';
+import { RequireRole } from '@/features/auth/components/RequireRole';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { AcademicYearsPage } from '@/features/settings/pages/AcademicYearsPage';
 import { ClassesPage } from '@/features/settings/pages/ClassesPage';
@@ -7,6 +8,7 @@ import { FeeSchedulesPage } from '@/features/settings/pages/FeeSchedulesPage';
 import { FeeTypesPage } from '@/features/settings/pages/FeeTypesPage';
 import { InstallmentPlansPage } from '@/features/settings/pages/InstallmentPlansPage';
 import { SettingsLayout } from '@/features/settings/pages/SettingsLayout';
+import type { Role } from '@/types';
 import { HomePage } from './HomePage';
 import { NotFoundPage } from './NotFoundPage';
 import { paths, settingsPaths } from './paths';
@@ -14,7 +16,10 @@ import { paths, settingsPaths } from './paths';
 // Recharts est lourd : la page n'est chargée qu'à l'ouverture du tableau de bord.
 const DashboardPage = lazy(() => import('@/features/stats/pages/DashboardPage').then((module) => ({ default: module.DashboardPage })));
 
-/** Chaque US d'écran ajoute ses routes ici. La garde RequireRole arrive avec US-08. */
+/** Rôles autorisés, d'après `x-roles` dans docs/openapi.yaml. */
+const settingsRoles: Role[] = ['admin', 'accountant', 'secretary'];
+
+/** Chaque US d'écran ajoute ses routes ici et les protège avec RequireRole (DashboardPage contrôle déjà le rôle, US-40). */
 const routes: RouteObject[] = [
   { path: paths.home, element: <HomePage /> },
   { path: paths.login, element: <LoginPage /> },
@@ -28,7 +33,11 @@ const routes: RouteObject[] = [
   },
   {
     path: paths.settings,
-    element: <SettingsLayout />,
+    element: (
+      <RequireRole roles={settingsRoles}>
+        <SettingsLayout />
+      </RequireRole>
+    ),
     children: [
       { index: true, element: <Navigate to={settingsPaths.years} replace /> },
       { path: settingsPaths.years, element: <AcademicYearsPage /> },

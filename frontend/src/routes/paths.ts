@@ -3,6 +3,10 @@ export const paths = {
   login: '/connexion',
   dashboard: '/tableau-de-bord',
   settings: '/parametres',
+  /** Pages d'accueil des autres rôles : les écrans arrivent avec leurs US. */
+  cashier: '/caisse',
+  students: '/eleves',
+  parent: '/espace-parent',
 } as const;
 
 export const settingsPaths = {
