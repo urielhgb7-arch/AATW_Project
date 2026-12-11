@@ -28,6 +28,8 @@ class PaymentResource extends JsonResource
             'payer_phone' => $this->payer_phone,
             'provider_ref' => $this->provider_ref,
             'paid_at' => $this->paid_at?->toIso8601String(),
+            'receipt_number' => $this->receipt_number,
+            'failure_reason' => null,
             'allocations' => $this->whenLoaded('allocations', function () {
                 return $this->allocations->map(fn ($allocation) => [
                     'student_fee_id' => $allocation->student_fee_id,
