@@ -12,3 +12,13 @@ export const settingsPaths = {
   feeSchedules: '/parametres/baremes',
   installmentPlans: '/parametres/tranches',
 } as const;
+
+/** Espace parent (US-31). Les sous-chemins sont relatifs à `root`. */
+export const parentPaths = {
+  root: '/espace-parent',
+  child: 'enfants/:enrollmentId',
+  history: '/espace-parent/historique',
+  profile: '/espace-parent/profil',
+} as const;
+
+export const childStatementPath = (enrollmentId: number) => `${parentPaths.root}/enfants/${enrollmentId}`;
