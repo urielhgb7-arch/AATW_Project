@@ -1,0 +1,69 @@
+# Pile de production (US-44). Voir docs/deploiement.md avant tout lancement.
+#   docker compose -f docker-compose.prod.yml build
+#   docker compose -f docker-compose.prod.yml run --rm api php artisan migrate --force
+#   docker compose -f docker-compose.prod.yml up -d
+# Les variables viennent de backend/.env.production (jamais versionné, voir .gitignore).
+
+x-app: &app
+  image: scolarite-api:${IMAGE_TAG:-latest}
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile.prod
+    target: api
+  env_file: backend/.env.production
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-scolarite}
+      POSTGRES_USER: ${DB_USERNAME:-scolarite}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-scolarite}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  # PHP-FPM : requêtes HTTP de l'API.
+  api:
+    <<: *app
+
+  # File d'attente : e-mails, notifications in-app, PollMomoStatus (US-18/29).
+  worker:
+    <<: *app
+    command: php artisan queue:work --tries=3 --timeout=90 --sleep=3 --max-time=3600
+
+  # Planificateur : passage en retard à minuit (US-24), rappels J-7/J-2 de 8 h à 20 h (US-38).
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+
+  # Nginx : SPA + /api vers PHP-FPM. Placer un proxy HTTPS devant ce port.
+  web:
+    image: scolarite-web:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile.prod
+      target: web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  pgdata:

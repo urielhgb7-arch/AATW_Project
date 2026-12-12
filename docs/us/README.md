@@ -53,7 +53,7 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 41 | Affichage mobile 360 px | Armanda | 4 | ⚪ | [US-41](US-41.md) |
 | 42 | Cloche de notifications | Fadine | 4 | ⚪ | [US-42](US-42.md) |
 | 43 | Tests de bout en bout | Duvalier | 4 | ⚪ | [US-43](US-43.md) |
-| 44 | Mise en production | Laurel | 4 | ⚪ | [US-44](US-44.md) |
+| 44 | Mise en production | Laurel | 4 | 🟠 PR `feature/us-44-mise-en-production` (guide + Docker de production ; aucun déploiement) | [US-44](US-44.md) |
 
 ## Bilan par phase
 

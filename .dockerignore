@@ -1,0 +1,18 @@
+# Contexte de construction des images (US-10, US-44) : ni secrets, ni dépendances de l'hôte.
+.git
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+backend/vendor
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/.phpunit.cache
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+design
+docs/*.pdf
+*.bundle

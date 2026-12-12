@@ -19,6 +19,7 @@ scolarite/
 ## Démarrage
 
 Installation, règles communes, branches, commits et PR : voir **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+Mise en production : voir **[docs/deploiement.md](docs/deploiement.md)**.
 
 En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `backend/` :
 `composer install`, `cp .env.example .env`, `php artisan key:generate`, `php artisan migrate`, `php artisan test`.
@@ -32,4 +33,11 @@ En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `bac
 | Frontend | `frontend/src/` |
 | QA, DevOps | `.github/workflows`, `docker/`, `backend/tests`, `frontend/tests/e2e`, `backend/database/seeders` |
 
-## essaie elziana
+## Non livré
+
+État au 12 décembre 2026. Le détail de chaque story est dans `docs/us/`.
+
+| US | Ce qui manque |
+| --- | --- |
+| US-44 | Aucun déploiement public. Bloquant : passerelle Mobile Money réelle (US-28, PR #61) ; le pilote `fake` est refusé en production. |
+| US-10 | Image Docker de développement de l'API : PR #38 (CI verte), à fusionner. |
