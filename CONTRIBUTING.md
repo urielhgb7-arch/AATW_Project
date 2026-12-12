@@ -28,6 +28,16 @@ php artisan test
 php artisan serve                    # API sur http://localhost:8000/api/v1/ping
 ```
 
+Tout en Docker, sans PHP installé sur la machine :
+
+```bash
+docker compose up -d                 # postgres, redis, mailpit, api et worker
+docker compose exec api php artisan test
+```
+
+Le premier lancement installe les dépendances (une à deux minutes) ; l'API répond ensuite sur
+http://localhost:8000/api/v1/ping et le worker traite la file d'attente.
+
 Sans Docker : créer les bases `scolarite` et `scolarite_test` dans votre PostgreSQL local
 et mettre votre mot de passe dans `backend/.env`.
 

@@ -7,6 +7,8 @@ export const paths = {
   cashier: '/caisse',
   students: '/eleves',
   parent: '/espace-parent',
+  /** US-26 / US-32 : circuit des remboursements (admin, comptable). */
+  refunds: '/remboursements',
 } as const;
 
 export const settingsPaths = {

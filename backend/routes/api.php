@@ -11,11 +11,13 @@ use App\Http\Controllers\Api\V1\GuardianActivationController;
 use App\Http\Controllers\Api\V1\GuardianController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
 use App\Http\Controllers\Api\V1\MomoPaymentController;
+use App\Http\Controllers\Api\V1\MyNotificationController;
 use App\Http\Controllers\Api\V1\NotificationLogController;
 use App\Http\Controllers\Api\V1\OpenFeesController;
 use App\Http\Controllers\Api\V1\OverdueStatsController;
 use App\Http\Controllers\Api\V1\PaymentListController;
 use App\Http\Controllers\Api\V1\PaymentReceiptController;
+use App\Http\Controllers\Api\V1\RefundController;
 use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
 use App\Http\Controllers\Api\V1\StatsController;
@@ -137,9 +139,26 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/payments', PaymentListController::class);
     Route::get('/payments/{uuid}/receipt', PaymentReceiptController::class)->whereUuid('uuid');
 
+    Route::get('/refunds', [RefundController::class, 'index'])
+        ->middleware('role:admin|accountant|guardian')->name('api.refunds.index');
+    Route::post('/refunds', [RefundController::class, 'store'])
+        ->middleware('role:admin|accountant')->name('api.refunds.store');
+    Route::post('/refunds/{refund}/approve', [RefundController::class, 'approve'])
+        ->middleware('role:admin')->whereNumber('refund')->name('api.refunds.approve');
+    Route::post('/refunds/{refund}/reject', [RefundController::class, 'reject'])
+        ->middleware('role:admin')->whereNumber('refund')->name('api.refunds.reject');
+    Route::post('/refunds/{refund}/process', [RefundController::class, 'process'])
+        ->middleware('role:admin|accountant')->whereNumber('refund')->name('api.refunds.process');
+
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
     Route::post('/notifications/reminders/run', [ReminderController::class, 'run'])
         ->middleware(['role:admin', 'throttle:5,1']);
+
+    // --- US-42 Cloche de notifications (Fadine) ---------------------------
+    Route::get('/notifications', [MyNotificationController::class, 'index'])
+        ->middleware('role:admin|accountant|secretary|guardian')->name('api.notifications.index');
+    Route::patch('/notifications/{id}/read', [MyNotificationController::class, 'read'])
+        ->middleware('role:admin|accountant|secretary|guardian')->whereUuid('id')->name('api.notifications.read');
 
     Route::get('/notification-logs', [NotificationLogController::class, 'index'])
         ->middleware('role:admin|accountant')

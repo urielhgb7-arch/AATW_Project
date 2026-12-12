@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { setUnauthorizedHandler } from '@/lib/api';
 import { AppRoutes } from '@/routes/AppRoutes';
+import { AppHeader } from './AppHeader';
 import { paths } from '@/routes/paths';
 
 interface AppProps {
@@ -23,6 +24,7 @@ export function App({ queryClient }: AppProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <AppHeader />
       <AppRoutes />
     </QueryClientProvider>
   );
