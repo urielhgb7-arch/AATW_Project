@@ -72,6 +72,29 @@ paths:
                   user: { $ref: "#/components/schemas/User" }
         "422": { $ref: "#/components/responses/ValidationError" }
         "429": { description: Trop de tentatives (5 par minute) }
+  /auth/guardian-activation:
+    post:
+      tags: [Auth]
+      summary: Activer un compte parent
+      description: Jeton à usage unique, valide 24 heures ; cinq essais par minute et par IP. Ne crée pas de session.
+      operationId: activateGuardian
+      security: []
+      x-roles: [public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password, password_confirmation]
+              properties:
+                token: { type: string, pattern: '^[0-9a-f]{64}$' }
+                password: { type: string, format: password, minLength: 12, maxLength: 255 }
+                password_confirmation: { type: string, format: password }
+      responses:
+        "200": { description: Compte activé }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { description: Trop de tentatives }
   /auth/logout:
     post:
       tags: [Auth]
@@ -593,11 +616,12 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
     delete:
       tags: [Élèves et parents]
-      summary: Archiver un élève (suppression logique)
+      summary: Archiver un élève sans historique d’inscription (suppression logique)
       operationId: deleteStudent
       x-roles: [admin]
       responses:
         "204": { description: Archivé }
+        "409": { description: Archivage refusé car une inscription historique existe }
   /students/{id}/guardians:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
@@ -649,7 +673,7 @@ paths:
                   meta: { $ref: "#/components/schemas/PageMeta" }
     post:
       tags: [Élèves et parents]
-      summary: Créer un parent (et son compte de connexion)
+      summary: Créer un parent et, si son e-mail est fourni, son compte de connexion
       operationId: createGuardian
       x-roles: [admin, secretary]
       requestBody:
@@ -659,7 +683,7 @@ paths:
             schema: { $ref: "#/components/schemas/GuardianInput" }
       responses:
         "201":
-          description: Créé ; un e-mail d'activation du compte est envoyé
+          description: Créé ; activation_delivery indique le résultat de la tentative de transmission, pas une preuve de réception
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Guardian" }
@@ -681,6 +705,7 @@ paths:
     put:
       tags: [Élèves et parents]
       summary: Modifier un parent
+      description: L’e-mail d’un compte lié ne peut pas être modifié par cette opération (409). Ajouter un e-mail à une fiche sans compte crée un compte distinct, jamais rattaché automatiquement à un compte existant.
       operationId: updateGuardian
       x-roles: [admin, secretary]
       requestBody:
@@ -697,12 +722,34 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
     delete:
       tags: [Élèves et parents]
-      summary: Supprimer un parent sans enfant rattaché
+      summary: Supprimer un parent sans enfant, journal ni compte associé
       operationId: deleteGuardian
       x-roles: [admin]
       responses:
         "204": { description: Supprimé }
         "409": { $ref: "#/components/responses/Conflict" }
+
+  /guardians/{id}/activation:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [Élèves et parents]
+      summary: Renouveler et transmettre une activation en attente
+      description: Invalide immédiatement le lien précédent. La réception effective dépend du transport et de la boîte du destinataire.
+      operationId: resendGuardianActivation
+      x-roles: [admin, secretary]
+      responses:
+        "200":
+          description: Résultat de la tentative de transmission
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activation_delivery: { $ref: "#/components/schemas/ActivationDelivery" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { description: Trop de tentatives }
 
   # ─────────────────────────── Inscriptions ───────────────────────────
   /enrollments:
@@ -1825,7 +1872,15 @@ components:
         - type: object
           properties:
             id: { type: integer }
-            user_id: { type: integer }
+            user_id: { type: [integer, "null"] }
+            activation_delivery: { $ref: "#/components/schemas/ActivationDelivery" }
+    ActivationDelivery:
+      type: string
+      enum: [not_applicable, not_configured, failed, accepted, simulated]
+      description: >-
+        not_applicable = aucun compte ; not_configured = URL ou transport non configuré ;
+        failed = échec de transmission ; accepted = accepté par le transport sans garantie de réception ;
+        simulated = transport de test. Le statut n'est renvoyé que lors de la création d'un compte ou d'un renvoi.
 
     # ── Inscriptions et frais ──
     EnrollmentInput:

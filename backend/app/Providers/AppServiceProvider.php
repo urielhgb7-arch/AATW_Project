@@ -41,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
 
         $this->configureLoginRateLimiter();
+        RateLimiter::for('guardian-activation', fn (Request $request) => Limit::perMinute(5)->by($request->path().'|'.$request->ip()));
     }
 
     /**

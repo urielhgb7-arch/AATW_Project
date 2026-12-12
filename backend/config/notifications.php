@@ -14,6 +14,8 @@ return [
     | porte pas de jeton Sanctum et finirait en 401.
     |
     */
+    'guardian_activation_url' => env('GUARDIAN_ACTIVATION_URL'),
+
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
     /*

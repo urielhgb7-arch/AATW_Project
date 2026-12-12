@@ -86,6 +86,10 @@ class PaymentNotifier
         $user = $guardian->user;
         $email = $guardian->email;
 
+        if (! $user && ! $guardian->email_notifications) {
+            return;
+        }
+
         if (! $user && blank($email)) {
             $this->logger->failed(
                 $guardian,
@@ -99,10 +103,13 @@ class PaymentNotifier
 
         // Une notification par parent : le suivi du journal ne doit pas être
         // partagé entre plusieurs destinataires.
-        $queued = clone $notification;
+        $queued = (clone $notification)->forGuardian($guardian->id, (bool) $guardian->email_notifications);
 
-        $emailLog = $this->logger->queued($guardian, $templateKey, NotificationLogger::CHANNEL_EMAIL);
-        $queued->trackLog('mail', $emailLog->id);
+        $emailLog = null;
+        if ($guardian->email_notifications) {
+            $emailLog = $this->logger->queued($guardian, $templateKey, NotificationLogger::CHANNEL_EMAIL);
+            $queued->trackLog('mail', $emailLog->id);
+        }
 
         $inAppLog = null;
 
