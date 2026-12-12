@@ -15,6 +15,7 @@ class Refund extends Model
         'payment_id',
         'amount',
         'reason',
+        'rejection_reason',
         'status',
         'requested_by',
         'approved_by',

@@ -35,7 +35,7 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 23 | Répartition des paiements | Stane | 3 | ✅ (correctif : PR #27) | [US-23](US-23.md) |
 | 24 | Passage en retard | Stane | 3 | 🟠 PR #28 | dans la PR #28 |
 | 25 | Encaissement espèces et reçu | Amos | 3 | ⚪ | [US-25](US-25.md) |
-| 26 | Remboursements | Elziana | 3 | ⚪ | [US-26](US-26.md) |
+| 26 | Remboursements | Elziana | 3 | 🟠 PR `feature/us-26-remboursements` (backend complet) | [US-26](US-26.md) |
 | 27 | Journal d'audit | Laurel | 3 | ✅ | [US-27](US-27.md) |
 | 28 | Passerelle MoMo sandbox | Uriel | 3 | 🟡 | [US-28](US-28.md) |
 | 29 | Notifications de paiement | Gloria | 3 | 🔁 | [US-29](US-29.md) |
