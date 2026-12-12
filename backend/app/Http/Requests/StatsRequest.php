@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-final class StatsRequest extends FormRequest
+class StatsRequest extends FormRequest
 {
     public function authorize(): bool
     {

@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\FeeTypeController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
 use App\Http\Controllers\Api\V1\MomoPaymentController;
 use App\Http\Controllers\Api\V1\NotificationLogController;
+use App\Http\Controllers\Api\V1\OpenFeesController;
 use App\Http\Controllers\Api\V1\OverdueStatsController;
 use App\Http\Controllers\Api\V1\PaymentListController;
 use App\Http\Controllers\Api\V1\PaymentReceiptController;
@@ -127,6 +128,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/stats/collection-by-class', [StatsController::class, 'collectionByClass'])->name('api.stats.collection-by-class');
         Route::get('/stats/payments-timeline', [StatsController::class, 'timeline'])->name('api.stats.payments-timeline');
         Route::get('/stats/overdue', OverdueStatsController::class)->name('api.stats.overdue');
+        Route::get('/stats/open-fees', OpenFeesController::class)->name('api.stats.open-fees');
     });
 
     // --- US-27 Journal d'audit (Laurel) ----------------------------------

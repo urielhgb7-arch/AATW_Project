@@ -872,7 +872,7 @@ paths:
     get:
       tags: [Paiements]
       summary: Lister les paiements
-      description: Un parent ne voit que les paiements de ses enfants. Les dates from et to filtrent la date de création en jours inclusifs du fuseau Africa/Porto-Novo.
+      description: Un parent ne voit que les paiements de ses enfants. La recherche porte littéralement sur le nom complet ou le matricule de l’élève, sans distinction de casse. Les dates from et to filtrent la date de création en jours inclusifs du fuseau Africa/Porto-Novo.
       operationId: listPayments
       x-roles: [admin, accountant, secretary, guardian]
       parameters:
@@ -1416,6 +1416,7 @@ paths:
         - { name: class_id, in: query, schema: { type: integer } }
         - $ref: "#/components/parameters/From"
         - $ref: "#/components/parameters/To"
+        - { name: q, in: query, description: Nom ou matricule de l’élève ou nom d’un parent lié (recherche littérale insensible à la casse), schema: { type: string, minLength: 1, maxLength: 255 } }
       responses:
         "200":
           description: Liste paginée
@@ -1443,6 +1444,61 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
         "503":
           description: Données financières incohérentes ou calcul net non représentable sans approximation.
+
+  /stats/open-fees:
+    get:
+      tags: [Statistiques]
+      summary: Lister les frais non soldés
+      description: >-
+        Une ligne par frais pending, partial ou overdue des inscriptions non annulées et non supprimées.
+        La période porte sur l'échéance ; les échéances nulles sont incluses uniquement sans période.
+        Le total porte sur tous les frais filtrés avant pagination. Un remboursement traité associé à
+        une ligne ne peut pas être ventilé avec le schéma actuel et entraîne une réponse 503.
+      operationId: listOpenFees
+      x-roles: [admin, accountant]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - $ref: "#/components/parameters/AcademicYearFilter"
+        - { name: class_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, partial, overdue] } }
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - { name: q, in: query, description: Nom ou matricule de l’élève ou nom d’un parent lié (recherche littérale insensible à la casse), schema: { type: string, minLength: 1, maxLength: 255 } }
+      responses:
+        "200":
+          description: Frais filtrés et paginés
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total_remaining, data, meta]
+                properties:
+                  total_remaining: { $ref: "#/components/schemas/Amount" }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [fee_id, enrollment_id, student_id, student_name, class_id, class_name, fee_type_id, fee_type, due_date, status, amount_due, amount_paid, amount_remaining]
+                      properties:
+                        fee_id: { type: integer }
+                        enrollment_id: { type: integer }
+                        student_id: { type: integer }
+                        student_name: { type: string }
+                        class_id: { type: integer }
+                        class_name: { type: string }
+                        fee_type_id: { type: integer }
+                        fee_type: { type: string }
+                        due_date: { type: [string, "null"], format: date }
+                        status: { type: string, enum: [pending, partial, overdue] }
+                        amount_due: { $ref: "#/components/schemas/Amount" }
+                        amount_paid: { $ref: "#/components/schemas/Amount" }
+                        amount_remaining: { $ref: "#/components/schemas/Amount" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "503": { description: Données incohérentes ou remboursement non ventilable }
 
   /stats/export:
     get:
