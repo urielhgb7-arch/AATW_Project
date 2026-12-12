@@ -213,7 +213,8 @@ describe('US-31 — profil et accès', () => {
   it('montre les coordonnées du parent connecté', async () => {
     setup({ path: '/espace-parent/profil' });
     expect(await screen.findByRole('heading', { name: 'Mon profil' })).toBeInTheDocument();
-    expect(await screen.findByText('Mawuli Houénou')).toBeInTheDocument();
+    // Le nom figure aussi dans l'en-tête (US-42) : on le cherche dans la fiche du profil.
+    expect((await screen.findAllByText('Mawuli Houénou')).some((element) => element.tagName === 'DD')).toBe(true);
     expect(screen.getByText('mawuli@exemple.test')).toBeInTheDocument();
     expect(screen.getByText('+22996104522')).toBeInTheDocument();
   });
