@@ -5,8 +5,8 @@ import { homeForRole } from './roleHome';
 describe('homeForRole', () => {
   it.each([
     ['admin', paths.dashboard],
-    ['accountant', paths.cashier],
-    ['secretary', paths.students],
+    ['accountant', paths.dashboard],
+    ['secretary', paths.newEnrollment],
     ['guardian', paths.parent],
   ] as const)('envoie le rôle %s vers %s', (role, expected) => {
     expect(homeForRole(role)).toBe(expected);

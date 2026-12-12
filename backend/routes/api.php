@@ -126,6 +126,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('enrollments/{enrollment}/confirm', [EnrollmentController::class, 'confirm']);
     Route::get('enrollments', [EnrollmentController::class, 'index']);
     Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
+    Route::get('enrollments/{enrollment}/statement', [EnrollmentController::class, 'statement']);
 
     // --- US-17 Paiement MoMo (Uriel) ---------------------------------------
     Route::post('/payments/momo', [MomoPaymentController::class, 'store'])

@@ -74,6 +74,40 @@ class EnrollmentController extends Controller
         );
     }
 
+    /** US-15 : relevé des frais (dû, payé, reste, statut par ligne). Mêmes droits que la consultation. */
+    public function statement(Enrollment $enrollment): JsonResponse
+    {
+        $this->authorize('view', $enrollment);
+        $enrollment->load(['studentFees.feeType', 'optionalFeeTypes']);
+        $lines = $enrollment->studentFees->sortBy([['due_date', 'asc'], ['id', 'asc']])->values();
+        $totals = ['due' => 0, 'paid' => 0, 'remaining' => 0, 'overdue' => 0];
+        $payload = [];
+        foreach ($lines as $fee) {
+            $line = (new StudentFeeResource($fee))->resolve();
+            $remaining = max(0, (int) $fee->amount_due - (int) $fee->amount_paid);
+            $status = $line['status'];
+            $label = (string) ($fee->feeType?->label ?? 'Frais');
+            $line['label'] = $fee->installment_rank === null ? $label : $label.' — tranche '.$fee->installment_rank;
+            $line['remaining'] = $status === 'waived' ? 0 : $remaining;
+            $payload[] = $line;
+            if ($status === 'waived') {
+                continue;
+            }
+            $totals['due'] += (int) $fee->amount_due;
+            $totals['paid'] += (int) $fee->amount_paid;
+            $totals['remaining'] += $remaining;
+            if ($status === 'overdue') {
+                $totals['overdue'] += $remaining;
+            }
+        }
+
+        return response()->json([
+            'enrollment' => (new EnrollmentResource($enrollment))->resolve(),
+            'lines' => $payload,
+            'totals' => $totals,
+        ]);
+    }
+
     public function confirm(Enrollment $enrollment, FeeGenerator $feeGenerator): JsonResponse
     {
         $this->authorize('confirm', $enrollment);
