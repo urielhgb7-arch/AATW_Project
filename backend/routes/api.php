@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AcademicYearController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CashPaymentController;
 use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
@@ -10,6 +11,8 @@ use App\Http\Controllers\Api\V1\InstallmentPlanController;
 use App\Http\Controllers\Api\V1\MomoPaymentController;
 use App\Http\Controllers\Api\V1\NotificationLogController;
 use App\Http\Controllers\Api\V1\OverdueStatsController;
+use App\Http\Controllers\Api\V1\PaymentListController;
+use App\Http\Controllers\Api\V1\PaymentReceiptController;
 use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
 use App\Http\Controllers\Api\V1\StatsController;
@@ -106,6 +109,9 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('throttle:60,1');
 
     // --- US-25 / US-26 Espèces et remboursements (Amos, Elziana) ----------
+    Route::post('/payments/cash', [CashPaymentController::class, 'store']);
+    Route::get('/payments', PaymentListController::class);
+    Route::get('/payments/{uuid}/receipt', PaymentReceiptController::class)->whereUuid('uuid');
 
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
     Route::post('/notifications/reminders/run', [ReminderController::class, 'run'])

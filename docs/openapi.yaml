@@ -872,7 +872,7 @@ paths:
     get:
       tags: [Paiements]
       summary: Lister les paiements
-      description: Un parent ne voit que les paiements de ses enfants.
+      description: Un parent ne voit que les paiements de ses enfants. Les dates from et to filtrent la date de création en jours inclusifs du fuseau Africa/Porto-Novo.
       operationId: listPayments
       x-roles: [admin, accountant, secretary, guardian]
       parameters:
@@ -938,7 +938,13 @@ paths:
       tags: [Paiements]
       summary: Enregistrer un paiement en espèces au guichet
       operationId: recordCashPayment
-      x-roles: [admin, accountant, secretary]
+      description: |
+        La clé est obligatoire. Une même clé et demande rejouent le paiement initial ;
+        une réutilisation différente renvoie 409. En cas de dépassement du solde
+        disponible, aucun paiement n'est enregistré et le plafond est retourné en 422.
+      x-roles: [admin, accountant]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
       requestBody:
         required: true
         content:
@@ -947,17 +953,28 @@ paths:
               type: object
               required: [enrollment_id, amount]
               properties:
-                enrollment_id: { type: integer }
-                amount: { $ref: "#/components/schemas/Amount" }
-                student_fee_id: { type: integer }
+                enrollment_id: { type: integer, minimum: 1 }
+                amount: { type: integer, minimum: 1, maximum: 2147483647, description: Montant en FCFA }
+                student_fee_id: { type: integer, minimum: 1 }
                 note: { type: string, maxLength: 255 }
       responses:
         "201":
-          description: Paiement réussi, réparti et reçu généré
+          description: Paiement réussi et réparti ; numéro de reçu attribué (y compris au rejeu identique)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Payment" }
-        "422": { $ref: "#/components/responses/ValidationError" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { description: Données financières incohérentes ou reçu impossible à attribuer }
+        "422":
+          description: Validation invalide ou montant supérieur au solde disponible
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/ValidationError" }
+                  - type: object
+                    properties:
+                      maximum_payable: { $ref: "#/components/schemas/Amount", description: Présent en cas de dépassement du solde disponible }
   /payments/{uuid}:
     parameters: [{ $ref: "#/components/parameters/Uuid" }]
     get:
@@ -977,6 +994,7 @@ paths:
     get:
       tags: [Paiements]
       summary: Télécharger le reçu PDF d'un paiement réussi
+      description: Un reçu manquant pour un paiement réussi est attribué lors de la première consultation autorisée.
       operationId: downloadReceipt
       x-roles: [admin, accountant, secretary, guardian]
       responses:
@@ -985,6 +1003,7 @@ paths:
           content:
             application/pdf:
               schema: { type: string, format: binary }
+        "503": { description: Données historiques insuffisantes ou incohérentes pour émettre le reçu }
         "409":
           description: Pas de reçu tant que le paiement n'est pas succeeded
           content:

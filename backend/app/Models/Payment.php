@@ -26,6 +26,7 @@ class Payment extends Model
         'provider_ref',
         'paid_at',
         'received_by',
+        'cash_note',
     ];
 
     protected $casts = [
@@ -34,6 +35,7 @@ class Payment extends Model
         'allocation_intent_recorded' => 'boolean',
         'status' => PaymentStatus::class,
         'paid_at' => 'datetime',
+        'receipt_snapshot' => 'array',
     ];
 
     public function enrollment(): BelongsTo
