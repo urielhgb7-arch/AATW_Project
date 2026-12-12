@@ -447,20 +447,20 @@ class MomoPaymentInitiationTest extends TestCase
         Sanctum::actingAs($parentUser);
 
         $key = (string) Str::uuid();
-        $first = $this->withHeader('Idempotency-Key', $key)->postJson('/api/v1/payments/momo', [
+        $first = $this->postJson('/api/v1/payments/momo', [
             'enrollment_id' => $enrollment->id,
             'amount' => 25000,
             'payer_phone' => '22997000001',
-        ])->assertStatus(202);
+        ], ['Idempotency-Key' => $key])->assertStatus(202);
 
         $uuid1 = (string) $first->json('uuid');
 
         // Un retry idempotent ne doit pas replanifier un second polling.
-        $this->withHeader('Idempotency-Key', $key)->postJson('/api/v1/payments/momo', [
+        $this->postJson('/api/v1/payments/momo', [
             'enrollment_id' => $enrollment->id,
             'amount' => 25000,
             'payer_phone' => '22997000001',
-        ])->assertStatus(202);
+        ], ['Idempotency-Key' => $key])->assertStatus(202);
 
         Queue::assertPushed(PollMomoStatus::class, 1);
         Queue::assertPushed(
