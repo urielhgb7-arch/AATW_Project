@@ -17,6 +17,13 @@ return new class extends Migration
             return;
         }
 
+        foreach (['admin', 'accountant', 'secretary', 'guardian'] as $roleName) {
+            DB::table('roles')->updateOrInsert(
+                ['name' => $roleName, 'guard_name' => 'web'],
+                ['created_at' => now(), 'updated_at' => now()]
+            );
+        }
+
         $rolesByName = DB::table('roles')
             ->where('guard_name', 'web')
             ->pluck('id', 'name');

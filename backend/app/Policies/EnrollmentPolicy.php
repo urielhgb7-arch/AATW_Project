@@ -47,6 +47,11 @@ class EnrollmentPolicy
         return $user->hasRole('secretary');
     }
 
+    public function confirm(User $user, Enrollment $enrollment): bool
+    {
+        return $user->hasRole('secretary');
+    }
+
     public function delete(User $user, Enrollment $enrollment): bool
     {
         return false;

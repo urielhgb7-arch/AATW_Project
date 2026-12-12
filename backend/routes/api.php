@@ -2,11 +2,29 @@
 
 use App\Http\Controllers\Api\V1\AcademicYearController;
 use App\Http\Controllers\Api\V1\AuditLogController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CashPaymentController;
+use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
+use App\Http\Controllers\Api\V1\GuardianActivationController;
+use App\Http\Controllers\Api\V1\GuardianController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
+use App\Http\Controllers\Api\V1\MomoPaymentController;
+use App\Http\Controllers\Api\V1\NotificationLogController;
+use App\Http\Controllers\Api\V1\OpenFeesController;
+use App\Http\Controllers\Api\V1\OverdueStatsController;
+use App\Http\Controllers\Api\V1\PaymentListController;
+use App\Http\Controllers\Api\V1\PaymentReceiptController;
+use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
+use App\Http\Controllers\Api\V1\StatsController;
+use App\Http\Controllers\Api\V1\StudentController;
+use App\Http\Controllers\Api\V1\StudentGuardianController;
+use App\Http\Controllers\Webhooks\MomoWebhookController;
 use App\Http\Middleware\RequireReferenceRole;
+use App\Http\Middleware\RequireStatsRole;
+use App\Http\Middleware\RequireStudentGuardianRole;
 use App\Models\AcademicYear;
 use App\Models\FeeSchedule;
 use App\Models\FeeType;
@@ -32,8 +50,18 @@ use Illuminate\Support\Facades\Route;
 Route::get('/ping', fn () => response()->json(['status' => 'ok']))->name('api.ping');
 
 // --- US-03 Authentification (Elziana) ------------------------------------
+// Route publique (l'utilisateur n'a pas encore de jeton) : 5 essais par minute, voir AppServiceProvider.
+Route::post('/auth/login', [AuthController::class, 'login'])
+    ->middleware('throttle:login')
+    ->name('api.auth.login');
+
+Route::post('/auth/guardian-activation', [GuardianActivationController::class, 'activate'])->middleware('throttle:guardian-activation');
 
 Route::middleware('auth:sanctum')->group(function () {
+    // --- US-03 Authentification : routes protégées (Elziana) -------------
+    Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
+    Route::get('/auth/me', [AuthController::class, 'me'])->name('api.auth.me');
+
     // --- US-04 Rôles et droits (Amos) ------------------------------------
 
     // TODO(US-12): Repointer cette route de test vers une vraie route /api/v1 protégée.
@@ -74,16 +102,57 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
     // --- US-13 Élèves et parents (Elziana) --------------------------------
+    Route::middleware(RequireStudentGuardianRole::class)->group(function (): void {
+        Route::get('/students', [StudentController::class, 'index']);
+        Route::post('/students', [StudentController::class, 'store']);
+        Route::get('/students/{student}', [StudentController::class, 'show'])->where('student', ReferenceRouteId::pattern());
+        Route::put('/students/{student}', [StudentController::class, 'update'])->where('student', ReferenceRouteId::pattern());
+        Route::delete('/students/{student}', [StudentController::class, 'destroy'])->where('student', ReferenceRouteId::pattern());
+        Route::post('/students/{student}/guardians', StudentGuardianController::class)->where('student', ReferenceRouteId::pattern());
+
+        Route::get('/guardians', [GuardianController::class, 'index']);
+        Route::post('/guardians', [GuardianController::class, 'store']);
+        Route::get('/guardians/{guardian}', [GuardianController::class, 'show'])->where('guardian', ReferenceRouteId::pattern());
+        Route::put('/guardians/{guardian}', [GuardianController::class, 'update'])->where('guardian', ReferenceRouteId::pattern());
+        Route::delete('/guardians/{guardian}', [GuardianController::class, 'destroy'])->where('guardian', ReferenceRouteId::pattern());
+        Route::post('/guardians/{guardian}/activation', [GuardianActivationController::class, 'resend'])->where('guardian', ReferenceRouteId::pattern())->middleware('throttle:guardian-activation');
+
+    });
 
     // --- US-14 / US-15 Inscriptions et relevés (Amos, Elziana) ------------
+    Route::post('enrollments', [EnrollmentController::class, 'store']);
+    Route::post('enrollments/{enrollment}/confirm', [EnrollmentController::class, 'confirm']);
+    Route::get('enrollments', [EnrollmentController::class, 'index']);
+    Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
 
     // --- US-17 Paiement MoMo (Uriel) ---------------------------------------
+    Route::post('/payments/momo', [MomoPaymentController::class, 'store'])
+        ->middleware('throttle:10,1');
+    Route::get('/payments/{uuid}', [MomoPaymentController::class, 'show'])
+        ->whereUuid('uuid')
+        ->middleware('throttle:60,1');
 
     // --- US-25 / US-26 Espèces et remboursements (Amos, Elziana) ----------
+    Route::post('/payments/cash', [CashPaymentController::class, 'store']);
+    Route::get('/payments', PaymentListController::class);
+    Route::get('/payments/{uuid}/receipt', PaymentReceiptController::class)->whereUuid('uuid');
 
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
+    Route::post('/notifications/reminders/run', [ReminderController::class, 'run'])
+        ->middleware(['role:admin', 'throttle:5,1']);
+
+    Route::get('/notification-logs', [NotificationLogController::class, 'index'])
+        ->middleware('role:admin|accountant')
+        ->name('api.notification-logs.index');
 
     // --- US-34 / US-35 / US-36 Statistiques et exports (Stane, Amos, Elziana)
+    Route::middleware(RequireStatsRole::class)->group(function (): void {
+        Route::get('/stats/overview', [StatsController::class, 'overview'])->name('api.stats.overview');
+        Route::get('/stats/collection-by-class', [StatsController::class, 'collectionByClass'])->name('api.stats.collection-by-class');
+        Route::get('/stats/payments-timeline', [StatsController::class, 'timeline'])->name('api.stats.payments-timeline');
+        Route::get('/stats/overdue', OverdueStatsController::class)->name('api.stats.overdue');
+        Route::get('/stats/open-fees', OpenFeesController::class)->name('api.stats.open-fees');
+    });
 
     // --- US-27 Journal d'audit (Laurel) ----------------------------------
     Route::get('/audit-logs', [AuditLogController::class, 'index'])
@@ -92,3 +161,5 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // --- US-18 Webhook Mobile Money (Gloria) — hors auth, vérifié par signature
+
+Route::post('/webhooks/momo', MomoWebhookController::class)->name('webhooks.momo');

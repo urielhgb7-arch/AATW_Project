@@ -8,7 +8,10 @@ import { createQueryClient } from '@/app/queryClient';
 async function startMocks(): Promise<void> {
   if (import.meta.env.DEV && import.meta.env.VITE_API_MOCK === 'true') {
     const { worker } = await import('@/mocks/browser');
+    const { authHandlers } = await import('@/mocks/authHandlers');
     await worker.start({ onUnhandledRequest: 'bypass' });
+    // Comptes de démonstration d'US-08 : dans le navigateur seulement, les tests gardent les handlers du contrat.
+    worker.use(...authHandlers);
   }
 }
 

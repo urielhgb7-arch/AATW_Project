@@ -62,7 +62,8 @@ class FeeTypeKindIntegrityTest extends TestCase
             DB::transaction(fn () => DB::table('fee_types')->where('id', $type->id)->update(['kind' => 'general']));
             $this->fail('La contrainte PostgreSQL aurait dû refuser le changement.');
         } catch (QueryException $exception) {
-            $this->assertSame('23503', $exception->getCode());
+            // 23503 (PostgreSQL ≤ 16) ou 23001 (versions récentes).
+            $this->assertContains($exception->getCode(), ['23503', '23001']);
         }
 
         $this->assertSame('registration', $type->fresh()->kind);
@@ -77,7 +78,8 @@ class FeeTypeKindIntegrityTest extends TestCase
             DB::transaction(fn () => DB::table('student_fees')->where('id', $fee->id)->update(['fee_kind_snapshot' => 'general']));
             $this->fail('La contrainte PostgreSQL aurait dû refuser la modification.');
         } catch (QueryException $exception) {
-            $this->assertSame('23503', $exception->getCode());
+            // 23503 (PostgreSQL ≤ 16) ou 23001 (versions récentes).
+            $this->assertContains($exception->getCode(), ['23503', '23001']);
         }
 
         $this->assertSame('registration', DB::table('student_fees')->where('id', $fee->id)->value('fee_kind_snapshot'));

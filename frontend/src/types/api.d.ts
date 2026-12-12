@@ -90,7 +90,10 @@ export interface paths {
          */
         put: operations["updateAcademicYear"];
         post?: never;
-        /** Supprimer une année sans inscription */
+        /**
+         * Supprimer une année sans inscription
+         * @description Refusée si une inscription, une classe, un barème ou un plan de tranches subsiste, y compris pour une inscription archivée.
+         */
         delete: operations["deleteAcademicYear"];
         options?: never;
         head?: never;
@@ -167,7 +170,10 @@ export interface paths {
         /** Modifier un type de frais */
         put: operations["updateFeeType"];
         post?: never;
-        /** Supprimer un type de frais jamais facturé */
+        /**
+         * Supprimer un type de frais jamais facturé
+         * @description Refusée si le type a déjà été facturé ou possède encore des barèmes.
+         */
         delete: operations["deleteFeeType"];
         options?: never;
         head?: never;
@@ -219,7 +225,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lister les plans de tranches */
+        /**
+         * Lister les plans de tranches
+         * @description La pagination porte sur chaque tranche ; un même plan peut occuper plusieurs pages et changer entre deux requêtes.
+         */
         get: operations["listInstallmentPlans"];
         put?: never;
         /**
@@ -245,7 +254,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Supprimer une tranche */
+        /**
+         * Supprimer une tranche
+         * @description Une tranche unique à 100 % supprime le plan ; toute suppression laissant un plan incomplet est refusée.
+         */
         delete: operations["deleteInstallmentPlan"];
         options?: never;
         head?: never;
@@ -790,6 +802,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journal d'audit (qui a fait quoi, quand, sur l'argent)
+         * @description Une ligne par création, modification ou suppression d'un paiement,
+         *     d'une allocation, d'un remboursement, d'une ligne de frais ou d'un
+         *     barème. `user` vaut `null` pour un traitement automatique (webhook,
+         *     file d'attente, tâche planifiée) ou si l'auteur a été supprimé.
+         *     Le journal est en ajout seul : aucune route ne le modifie.
+         *     Tri : plus récent d'abord.
+         */
+        get: operations["listAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stats/overview": {
         parameters: {
             query?: never;
@@ -940,14 +977,21 @@ export interface components {
             label: string;
             /** Format: date */
             start_date: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Doit être postérieure à la date de début.
+             */
             end_date: string;
-            /** @default false */
+            /**
+             * @description À la modification, une valeur omise conserve l'état existant.
+             * @default false
+             */
             is_current: boolean;
         };
         AcademicYear: components["schemas"]["AcademicYearInput"] & {
             id?: number;
         };
+        /** @description Les champs entiers JSON sont contrôlés en valeur exacte : 1, 1.0 et 1e0 représentent le même entier, sans arrondi. Chaque nombre est limité à 65 536 caractères, sous réserve des limites HTTP et mémoire. */
         SchoolClassInput: {
             /** @example 6e A */
             name: string;
@@ -971,16 +1015,18 @@ export interface components {
         FeeType: components["schemas"]["FeeTypeInput"] & {
             id?: number;
         };
+        /** @description Les champs entiers JSON sont contrôlés en valeur exacte : 1, 1.0 et 1e0 représentent le même entier, sans arrondi. Chaque nombre est limité à 65 536 caractères, sous réserve des limites HTTP et mémoire. Les montants restent entiers en FCFA. */
         FeeScheduleInput: {
             fee_type_id: number;
             level: string;
             academic_year_id: number;
-            amount: components["schemas"]["Amount"];
+            amount: components["schemas"]["Amount"] & unknown;
         };
         FeeSchedule: components["schemas"]["FeeScheduleInput"] & {
             id?: number;
             fee_type?: components["schemas"]["FeeType"];
         };
+        /** @description Les champs entiers JSON, y compris les rangs, sont contrôlés en valeur exacte : 1, 1.0 et 1e0 représentent le même entier, sans arrondi. Chaque nombre est limité à 65 536 caractères, sous réserve des limites HTTP et mémoire. */
         InstallmentPlanInput: {
             academic_year_id: number;
             level: string;
@@ -1005,6 +1051,7 @@ export interface components {
              */
             installments: {
                 rank: number;
+                /** @description Valeur numérique JSON multiple exact de 0,01, sans arrondi ; 33,330 vaut 33,33, tandis que 33,333 est refusé. La notation exponentielle est admise. La représentation est limitée à 65 536 caractères, sous réserve des limites HTTP et mémoire. */
                 percentage: number;
                 /** Format: date */
                 due_date: string;
@@ -1183,6 +1230,29 @@ export interface components {
             sent_at?: string | null;
             error?: string | null;
         };
+        /** @enum {string} */
+        AuditSubject: "payment" | "payment_allocation" | "refund" | "student_fee" | "fee_schedule";
+        AuditLog: {
+            id: number;
+            /** @enum {string} */
+            action: "created" | "updated" | "deleted";
+            subject: components["schemas"]["AuditSubject"];
+            subject_id: number;
+            user: null | {
+                id?: number;
+                name?: string;
+            };
+            /** @description Valeurs avant (seulement les champs modifiés pour `updated`) ; null pour `created`. */
+            old_values: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Valeurs après ; null pour `deleted`. */
+            new_values: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+        };
         StatsOverview: {
             amount_due?: components["schemas"]["Amount"];
             amount_paid?: components["schemas"]["Amount"];
@@ -1349,7 +1419,10 @@ export interface operations {
     };
     listAcademicYears: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1364,9 +1437,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         data?: components["schemas"]["AcademicYear"][];
+                        meta?: components["schemas"]["PageMeta"];
                     };
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     createAcademicYear: {
@@ -1391,7 +1468,9 @@ export interface operations {
                     "application/json": components["schemas"]["AcademicYear"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1415,6 +1494,8 @@ export interface operations {
                     "application/json": components["schemas"]["AcademicYear"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1442,6 +1523,10 @@ export interface operations {
                     "application/json": components["schemas"]["AcademicYear"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1463,12 +1548,17 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
     };
     listClasses: {
         parameters: {
             query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
                 academic_year_id?: number;
                 level?: string;
             };
@@ -1486,9 +1576,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         data?: components["schemas"]["SchoolClass"][];
+                        meta?: components["schemas"]["PageMeta"];
                     };
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     createClass: {
@@ -1513,6 +1607,9 @@ export interface operations {
                     "application/json": components["schemas"]["SchoolClass"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1536,6 +1633,8 @@ export interface operations {
                     "application/json": components["schemas"]["SchoolClass"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1563,6 +1662,10 @@ export interface operations {
                     "application/json": components["schemas"]["SchoolClass"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1584,12 +1687,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
     };
     listFeeTypes: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1604,9 +1713,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         data?: components["schemas"]["FeeType"][];
+                        meta?: components["schemas"]["PageMeta"];
                     };
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     createFeeType: {
@@ -1631,6 +1744,8 @@ export interface operations {
                     "application/json": components["schemas"]["FeeType"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1658,6 +1773,9 @@ export interface operations {
                     "application/json": components["schemas"]["FeeType"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1679,12 +1797,17 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
     };
     listFeeSchedules: {
         parameters: {
             query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
                 academic_year_id?: number;
                 level?: string;
             };
@@ -1702,9 +1825,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         data?: components["schemas"]["FeeSchedule"][];
+                        meta?: components["schemas"]["PageMeta"];
                     };
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     createFeeSchedule: {
@@ -1729,6 +1856,9 @@ export interface operations {
                     "application/json": components["schemas"]["FeeSchedule"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1756,6 +1886,10 @@ export interface operations {
                     "application/json": components["schemas"]["FeeSchedule"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1777,11 +1911,17 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listInstallmentPlans: {
         parameters: {
             query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
                 academic_year_id?: number;
                 level?: string;
             };
@@ -1799,9 +1939,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         data?: components["schemas"]["InstallmentPlan"][];
+                        meta?: components["schemas"]["PageMeta"];
                     };
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     saveInstallmentPlan: {
@@ -1828,6 +1972,10 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1849,6 +1997,10 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listStudents: {
@@ -2834,6 +2986,43 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    listAuditLogs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+                /** @description Type d'objet. Exige `subject_id`. */
+                subject?: components["schemas"]["AuditSubject"];
+                subject_id?: number;
+                /** @description Auteur de l'opération. */
+                user_id?: number;
+                action?: "created" | "updated" | "deleted";
+                from?: components["parameters"]["From"];
+                to?: components["parameters"]["To"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste paginée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["AuditLog"][];
+                        meta?: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     statsOverview: {

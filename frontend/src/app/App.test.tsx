@@ -28,7 +28,7 @@ describe('socle de la SPA', () => {
 
   it('renvoie à la page de connexion sur une 401', async () => {
     renderApp('/');
-    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Accéder à votre espace' })).toBeInTheDocument();
     expect(getToken()).toBeNull();
   });
 

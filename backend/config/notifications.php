@@ -6,6 +6,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Liens du frontend
+    |--------------------------------------------------------------------------
+    |
+    | Les e-mails renvoient vers l'application React (FRONTEND_URL), jamais
+    | vers les routes protégées de l'API : un clic depuis la boîte mail ne
+    | porte pas de jeton Sanctum et finirait en 401.
+    |
+    */
+    'guardian_activation_url' => env('GUARDIAN_ACTIVATION_URL'),
+
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+
+    /*
+    |--------------------------------------------------------------------------
     | SMS
     |--------------------------------------------------------------------------
     |

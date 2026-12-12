@@ -31,3 +31,5 @@ En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `bac
 | Intégrations | `backend/app/Services/MobileMoney`, `Http/Controllers/Webhooks`, `Jobs`, `Notifications` |
 | Frontend | `frontend/src/` |
 | QA, DevOps | `.github/workflows`, `docker/`, `backend/tests`, `frontend/tests/e2e`, `backend/database/seeders` |
+
+## essaie elziana

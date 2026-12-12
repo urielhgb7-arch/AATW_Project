@@ -59,5 +59,7 @@ class DatabaseSeeder extends Seeder
 
             $user->assignRole($account['role']->value);
         }
+
+        $this->call(DemoSeeder::class);
     }
 }
