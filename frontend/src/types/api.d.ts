@@ -621,7 +621,7 @@ export interface paths {
         put?: never;
         /**
          * Demander un remboursement
-         * @description Montant plafonné au montant payé moins les remboursements déjà traités.
+         * @description Montant plafonné au montant du paiement moins les remboursements demandés, approuvés ou traités (un refus libère sa part). Le paiement doit être succeeded ; 422 sinon.
          */
         post: operations["requestRefund"];
         delete?: never;
