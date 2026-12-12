@@ -15,7 +15,17 @@ export function HomePage() {
           Connecté : {user.name} ({user.role})
         </p>
       )}
-      {user && user.role !== 'guardian' && <Link to={paths.settings}>Paramètres</Link>}
+      {user && user.role !== 'guardian' && (
+        <nav aria-label="Accès rapides">
+          <Link to={paths.settings}>Paramètres</Link>
+          {(user.role === 'admin' || user.role === 'accountant') && (
+            <>
+              {' · '}
+              <Link to={paths.refunds}>Remboursements</Link>
+            </>
+          )}
+        </nav>
+      )}
     </main>
   );
 }

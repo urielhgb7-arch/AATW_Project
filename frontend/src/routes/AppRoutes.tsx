@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, useRoutes, type RouteObject } from 'react-router-dom';
 import { RequireRole } from '@/features/auth/components/RequireRole';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { RefundsPage } from '@/features/refunds/pages/RefundsPage';
 import { AcademicYearsPage } from '@/features/settings/pages/AcademicYearsPage';
 import { ClassesPage } from '@/features/settings/pages/ClassesPage';
 import { FeeSchedulesPage } from '@/features/settings/pages/FeeSchedulesPage';
@@ -18,6 +19,8 @@ const DashboardPage = lazy(() => import('@/features/stats/pages/DashboardPage').
 
 /** Rôles autorisés, d'après `x-roles` dans docs/openapi.yaml. */
 const settingsRoles: Role[] = ['admin', 'accountant', 'secretary'];
+/** POST /refunds et /process : admin, accountant (le parent n'a qu'une lecture, via son espace). */
+const refundRoles: Role[] = ['admin', 'accountant'];
 
 /** Chaque US d'écran ajoute ses routes ici et les protège avec RequireRole (DashboardPage contrôle déjà le rôle, US-40). */
 const routes: RouteObject[] = [
@@ -46,6 +49,14 @@ const routes: RouteObject[] = [
       { path: settingsPaths.feeSchedules, element: <FeeSchedulesPage /> },
       { path: settingsPaths.installmentPlans, element: <InstallmentPlansPage /> },
     ],
+  },
+  {
+    path: paths.refunds,
+    element: (
+      <RequireRole roles={refundRoles}>
+        <RefundsPage />
+      </RequireRole>
+    ),
   },
   { path: '*', element: <NotFoundPage /> },
 ];
