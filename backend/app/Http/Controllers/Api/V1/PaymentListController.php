@@ -22,12 +22,13 @@ final class PaymentListController extends Controller
             $query->whereHas('enrollment.student.guardians', fn ($q) => $q->whereKey($guardianId));
         }
         if (isset($values['q'])) {
-            $term = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $values['q']);
-            $query->whereHas('enrollment.student', fn ($q) => $q->where(function ($q) use ($term): void {
-                $q->where('first_name', 'ilike', "%$term%")
-                    ->orWhere('last_name', 'ilike', "%$term%")
-                    ->orWhere('matricule', 'ilike', "%$term%");
-            }));
+            $term = $values['q'];
+            $query->whereHas('enrollment.student', fn ($q) => $q->whereRaw(
+                "(strpos(lower(concat_ws(' ', students.first_name, students.last_name)), lower(?)) > 0
+                OR strpos(lower(concat_ws(' ', students.last_name, students.first_name)), lower(?)) > 0
+                OR strpos(lower(students.matricule), lower(?)) > 0)",
+                [$term, $term, $term],
+            ));
         }
         foreach (['status', 'method'] as $field) {
             if (isset($values[$field])) {

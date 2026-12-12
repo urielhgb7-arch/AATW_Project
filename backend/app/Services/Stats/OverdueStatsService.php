@@ -2,6 +2,7 @@
 
 namespace App\Services\Stats;
 
+use App\Support\StudentSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +30,8 @@ final class OverdueStatsService
         $offset = ($page - 1) * $perPage;
         $today = CarbonImmutable::now('Africa/Porto-Novo')->toDateString();
 
-        $result = DB::selectOne(<<<'SQL'
+        $predicate = StudentSearch::predicate();
+        $result = DB::selectOne(<<<SQL
             WITH scoped_fees AS (
                 SELECT f.id AS fee_id, e.id AS enrollment_id, e.student_id, s.first_name, s.last_name,
                        c.name AS class_name, e.academic_year_id AS enrollment_year_id,
@@ -38,7 +40,9 @@ final class OverdueStatsService
                   JOIN enrollments e ON e.id = f.enrollment_id
                   JOIN students s ON s.id = e.student_id
                   JOIN classes c ON c.id = e.class_id
-                 WHERE e.academic_year_id = ?
+                  CROSS JOIN (SELECT ?::text AS q) search
+                 WHERE {$predicate}
+                   AND e.academic_year_id = ?
                    AND (?::bigint IS NULL OR e.class_id = ?::bigint)
                    AND e.deleted_at IS NULL
                    AND e.status <> 'cancelled'
@@ -83,7 +87,7 @@ final class OverdueStatsService
                          ORDER BY oldest_due_date, enrollment_id
                          LIMIT ? OFFSET ?
                     ) page_rows), '[]'::json) AS page_data
-            SQL, [$filters['academic_year_id'], $filters['class_id'], $filters['class_id'],
+            SQL, [$filters['q'] ?? null, $filters['academic_year_id'], $filters['class_id'], $filters['class_id'],
             $filters['from'], $filters['from'], $filters['to'], $filters['to'], $today, $today, $perPage, $offset]);
 
         if ((int) $result->anomalies !== 0) {

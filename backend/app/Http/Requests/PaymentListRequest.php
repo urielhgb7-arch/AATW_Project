@@ -15,7 +15,7 @@ final class PaymentListRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'q' => ['sometimes', 'string', 'max:255'],
+            'q' => ['sometimes', 'required', 'string', 'max:255', 'not_regex:/[\x00-\x1F\x7F]/'],
             'status' => ['sometimes', Rule::in(['initiated', 'pending', 'succeeded', 'failed', 'cancelled', 'refunded'])],
             'method' => ['sometimes', Rule::in(['cash', 'momo', 'bank'])],
             'class_id' => ['sometimes', 'integer', 'min:1', 'max:9223372036854775807'],
