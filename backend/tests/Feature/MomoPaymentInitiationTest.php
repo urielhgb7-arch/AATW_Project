@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
 use App\Enums\StudentFeeStatus;
+use App\Jobs\PollMomoStatus;
 use App\Models\Enrollment;
 use App\Models\Guardian;
 use App\Models\GuardianStudent;
@@ -18,6 +19,7 @@ use App\Services\MobileMoney\MomoTransactionStatus;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
@@ -434,6 +436,68 @@ class MomoPaymentInitiationTest extends TestCase
         $response->assertStatus(202)
             ->assertJsonPath('status', PaymentStatus::Pending->value)
             ->assertJsonPath('provider_ref', null);
+    }
+
+    public function test_pending_initiation_and_transient_timeout_schedule_momo_status_polling(): void
+    {
+        Queue::fake([PollMomoStatus::class]);
+
+        $this->bindFakeGateway(accepted: true);
+        [$parentUser, $enrollment] = $this->createParentWithEnrollment(amountDue: 60000, amountPaid: 0);
+        Sanctum::actingAs($parentUser);
+
+        $key = (string) Str::uuid();
+        $first = $this->withHeader('Idempotency-Key', $key)->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 25000,
+            'payer_phone' => '22997000001',
+        ])->assertStatus(202);
+
+        $uuid1 = (string) $first->json('uuid');
+
+        // Un retry idempotent ne doit pas replanifier un second polling.
+        $this->withHeader('Idempotency-Key', $key)->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 25000,
+            'payer_phone' => '22997000001',
+        ])->assertStatus(202);
+
+        Queue::assertPushed(PollMomoStatus::class, 1);
+        Queue::assertPushed(
+            PollMomoStatus::class,
+            fn (PollMomoStatus $job): bool => $job->paymentUuid === $uuid1 && $job->milestone === 0,
+        );
+
+        $this->bindFakeGateway(accepted: false, throws: true, transient: true);
+        $second = $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 15000,
+            'payer_phone' => '22997000001',
+        ])->assertStatus(202);
+
+        $uuid2 = (string) $second->json('uuid');
+        Queue::assertPushed(PollMomoStatus::class, 2);
+        Queue::assertPushed(
+            PollMomoStatus::class,
+            fn (PollMomoStatus $job): bool => $job->paymentUuid === $uuid2 && $job->milestone === 0,
+        );
+    }
+
+    public function test_explicit_failure_does_not_schedule_momo_status_polling(): void
+    {
+        Queue::fake([PollMomoStatus::class]);
+
+        $this->bindFakeGateway(accepted: false, throws: true, transient: false);
+        [$parentUser, $enrollment] = $this->createParentWithEnrollment(amountDue: 40000, amountPaid: 0);
+        Sanctum::actingAs($parentUser);
+
+        $this->postJson('/api/v1/payments/momo', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 20000,
+            'payer_phone' => '22997000001',
+        ])->assertStatus(502);
+
+        Queue::assertNothingPushed();
     }
 
     private function createParentWithEnrollment(int $amountDue, int $amountPaid): array
