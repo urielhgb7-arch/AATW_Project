@@ -24,7 +24,7 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 12 | Référentiels | Stane | 2 | 🟠 PR #21 | [US-12](US-12.md) |
 | 13 | Élèves et parents | Elziana | 2 | ⚪ **bloquante** | [US-13](US-13.md) |
 | 14 | Inscriptions et génération des frais | Amos | 2 | ⚪ **bloquante** | [US-14](US-14.md) |
-| 15 | Relevé de compte | Elziana | 2 | ⚪ | [US-15](US-15.md) |
+| 15 | Relevé de compte | Elziana | 2 | 🟢 relevé servi (vérification finale) | [US-15](US-15.md) |
 | 16 | Frais généraux facultatifs | Laurel | 2 | ✅ (route à ajouter) | [US-16](US-16.md) |
 | 17 | Paiement MoMo (initiation) | Uriel | 2 | 🟡 | [US-17](US-17.md) |
 | 18 | Webhook MoMo et polling | Gloria | 2 | 🔁 | [US-18](US-18.md) |
