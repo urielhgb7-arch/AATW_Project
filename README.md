@@ -12,7 +12,7 @@ scolarite/
 ├── docs/                    # OpenAPI, UML, décisions
 ├── docker/                  # Dockerfiles PHP, Nginx
 ├── .github/workflows/       # CI : lint, tests, build
-├── docker-compose.yml       # postgres, redis, mailpit
+├── docker-compose.yml       # postgres, redis, mailpit, api, worker
 └── README.md
 ```
 
@@ -38,7 +38,8 @@ En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `bac
 
 | US | Ce qui manque |
 | --- | --- |
-| US-32 | Écran de caisse : sur la branche `feature/us-32-ecrans-caisse-remboursement`, non branché. L'écran des remboursements est branché. |
+| US-32 | Écrans caisse et remboursements : sur la branche `feature/us-32-ecrans-caisse-remboursement`, non branchés dans le routeur. |
 | US-41 | Affichage mobile 360 px : feuille de style responsive et parcours e2e en 360 px. |
 | US-42 | Cloche de notifications (`GET /notifications`, `POST /notifications/{id}/read`). |
 | US-44 | Mise en production : guide de déploiement et image Docker de l'API (PR #38 en échec de CI). |
+| US-26 | Décaissement MoMo automatique : le MVP enregistre la référence d'un transfert manuel, vérifiée auprès de l'opérateur. |
