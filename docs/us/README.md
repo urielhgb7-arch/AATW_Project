@@ -35,13 +35,13 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 23 | Répartition des paiements | Stane | 3 | ✅ (correctif : PR #27) | [US-23](US-23.md) |
 | 24 | Passage en retard | Stane | 3 | 🟠 PR #28 | dans la PR #28 |
 | 25 | Encaissement espèces et reçu | Amos | 3 | ⚪ | [US-25](US-25.md) |
-| 26 | Remboursements | Elziana | 3 | ⚪ | [US-26](US-26.md) |
+| 26 | Remboursements | Elziana | 3 | 🟠 PR `feature/us-26-remboursements` (backend complet) | [US-26](US-26.md) |
 | 27 | Journal d'audit | Laurel | 3 | ✅ | [US-27](US-27.md) |
 | 28 | Passerelle MoMo sandbox | Uriel | 3 | 🟡 | [US-28](US-28.md) |
 | 29 | Notifications de paiement | Gloria | 3 | 🔁 | [US-29](US-29.md) |
 | 30 | Écran de paiement MoMo | Jean-Eudes | 3 | ⚪ | [US-30](US-30.md) |
 | 31 | Espace parent | Armanda | 3 | ⚪ | [US-31](US-31.md) |
-| 32 | Écrans caisse et remboursements | Fadine | 3 | ⚪ | [US-32](US-32.md) |
+| 32 | Écrans caisse et remboursements | Fadine | 3 | 🟠 remboursements branchés ; caisse 🟡 | [US-32](US-32.md) |
 | 33 | Tests de sécurité de l'argent | Duvalier | 3 | ⚪ | [US-33](US-33.md) |
 | 34 | Statistiques | Stane | 4 | ⚪ | [US-34](US-34.md) |
 | 35 | Exports Excel | Amos | 4 | ⚪ | [US-35](US-35.md) |
@@ -50,7 +50,7 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 38 | Rappels d'échéance | Uriel | 4 | 🟡 | [US-38](US-38.md) |
 | 39 | Historique des notifications | Gloria | 4 | 🔁 | [US-39](US-39.md) |
 | 40 | Tableau de bord | Jean-Eudes | 4 | ⚪ | [US-40](US-40.md) |
-| 41 | Affichage mobile 360 px | Armanda | 4 | ⚪ | [US-41](US-41.md) |
+| 41 | Affichage mobile 360 px | Armanda | 4 | 🟠 PR `feature/us-41-affichage-mobile` (socle ; espace parent après US-31) | [US-41](US-41.md) |
 | 42 | Cloche de notifications | Fadine | 4 | ⚪ | [US-42](US-42.md) |
 | 43 | Tests de bout en bout | Duvalier | 4 | ⚪ | [US-43](US-43.md) |
 | 44 | Mise en production | Laurel | 4 | 🟠 PR `feature/us-44-mise-en-production` (guide + Docker de production ; aucun déploiement) | [US-44](US-44.md) |
