@@ -32,4 +32,12 @@ En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `bac
 | Frontend | `frontend/src/` |
 | QA, DevOps | `.github/workflows`, `docker/`, `backend/tests`, `frontend/tests/e2e`, `backend/database/seeders` |
 
-## essaie elziana
+## Non livré
+
+État au 12 décembre 2026. Le détail de chaque story est dans `docs/us/`.
+
+| US | Ce qui manque |
+| --- | --- |
+| US-41 | L'espace parent (US-31, PR #59) n'est pas routé : le parcours mobile 360 px ne couvre encore que la connexion et l'accueil. |
+| US-42 | Cloche de notifications : PR séparée (`feature/us-42-cloche-notifications`). |
+| US-44 | Mise en production : guide de déploiement et image Docker de l'API (PR #38). |
