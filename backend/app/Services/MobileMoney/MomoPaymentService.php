@@ -4,6 +4,7 @@ namespace App\Services\MobileMoney;
 
 use App\Enums\PaymentStatus;
 use App\Enums\StudentFeeStatus;
+use App\Jobs\PollMomoStatus;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\StudentFee;
@@ -264,6 +265,7 @@ class MomoPaymentService
         } catch (MomoGatewayException $exception) {
             if ($exception->isTransient) {
                 $updated = $this->transitionFromInitiated($payment->id, PaymentStatus::Pending);
+                $this->schedulePollingIfTransitionedToPending($updated);
                 Log::warning('Timeout passerelle MoMo : paiement laissé en pending pour réconciliation.', [
                     'payment_uuid' => $payment->uuid,
                     'error' => $exception->getMessage(),
@@ -290,8 +292,16 @@ class MomoPaymentService
         }
 
         $updated = $this->transitionFromInitiated($payment->id, PaymentStatus::Pending, $result->providerRef);
+        $this->schedulePollingIfTransitionedToPending($updated);
 
         return $this->loadRelations($updated);
+    }
+
+    private function schedulePollingIfTransitionedToPending(Payment $payment): void
+    {
+        if ($payment->status === PaymentStatus::Pending && $payment->wasChanged('status')) {
+            PollMomoStatus::scheduleFor($payment);
+        }
     }
 
     private function transitionFromInitiated(int $paymentId, PaymentStatus $nextStatus, ?string $providerRef = null): Payment
