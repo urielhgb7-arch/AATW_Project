@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
+use App\Jobs\PollMomoStatus;
 use App\Models\Enrollment;
 use App\Models\Guardian;
 use App\Models\GuardianStudent;
@@ -21,6 +22,7 @@ use App\Services\Payments\VerifiedPaymentResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -32,6 +34,7 @@ class MtnMomoSandboxGatewayTest extends TestCase
     public function test_sandbox_end_to_end_request_to_pay_and_status_polling(): void
     {
         Cache::flush();
+        Queue::fake([PollMomoStatus::class]);
 
         config()->set('momo.driver', 'mtn_sandbox');
         config()->set('momo.environment', 'sandbox');
@@ -202,6 +205,7 @@ class MtnMomoSandboxGatewayTest extends TestCase
     public function test_uuid_status_lookup_supports_us23_verified_momo_confirmation(): void
     {
         Cache::flush();
+        Queue::fake([PollMomoStatus::class]);
 
         config()->set('momo.driver', 'mtn_sandbox');
         config()->set('momo.environment', 'sandbox');

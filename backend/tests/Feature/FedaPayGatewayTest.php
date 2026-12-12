@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
+use App\Jobs\PollMomoStatus;
 use App\Models\Enrollment;
 use App\Models\Guardian;
 use App\Models\GuardianStudent;
@@ -16,6 +17,7 @@ use App\Services\MobileMoney\MomoGatewayException;
 use App\Services\MobileMoney\MomoTransactionStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -26,6 +28,8 @@ class FedaPayGatewayTest extends TestCase
 
     public function test_fedapay_sandbox_flow_creates_transaction_triggers_push_and_checks_status(): void
     {
+        Queue::fake([PollMomoStatus::class]);
+
         config()->set('momo.driver', 'fedapay');
         config()->set('momo.environment', 'sandbox');
         config()->set('momo.base_url', 'https://sandbox-api.fedapay.com/v1');
