@@ -19,6 +19,7 @@ scolarite/
 ## Démarrage
 
 Installation, règles communes, branches, commits et PR : voir **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+Mise en production : voir **[docs/deploiement.md](docs/deploiement.md)**.
 
 En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `backend/` :
 `composer install`, `cp .env.example .env`, `php artisan key:generate`, `php artisan migrate`, `php artisan test`.
@@ -38,6 +39,4 @@ En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `bac
 
 | US | Ce qui manque |
 | --- | --- |
-| US-41 | L'espace parent (US-31, PR #59) n'est pas routé : le parcours mobile 360 px ne couvre encore que la connexion et l'accueil. |
-| US-42 | Cloche de notifications : PR séparée (`feature/us-42-cloche-notifications`). |
-| US-44 | Mise en production : guide de déploiement et image Docker de l'API (PR #38). |
+| US-44 | Aucun déploiement public. Bloquant : passerelle Mobile Money réelle (US-28, PR #61) ; le pilote `fake` est refusé en production. |

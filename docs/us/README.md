@@ -19,7 +19,7 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 07 | Socle SPA React | Jean-Eudes | 1 | ✅ | [US-07](US-07.md) |
 | 08 | Page de connexion | Armanda | 1 | ⚪ | [US-08](US-08.md) |
 | 09 | Maquettes et composants partagés | Fadine | 1 | 🟢 maquettes ; composants ⚪ | [US-07](US-07.md) |
-| 10 | CI et Docker | Duvalier | 1 | 🟢 CI ; Docker 🟡 | [US-10](US-10.md) |
+| 10 | CI et Docker | Duvalier | 1 | ✅ CI et Docker (PR #38) | [US-10](US-10.md) |
 | 11 | Données de démonstration | Duvalier | 1 | 🟡 | [US-10](US-10.md) |
 | 12 | Référentiels | Stane | 2 | 🟠 PR #21 | [US-12](US-12.md) |
 | 13 | Élèves et parents | Elziana | 2 | ⚪ **bloquante** | [US-13](US-13.md) |
@@ -53,7 +53,7 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 41 | Affichage mobile 360 px | Armanda | 4 | 🟠 PR `feature/us-41-affichage-mobile` (socle ; espace parent après US-31) | [US-41](US-41.md) |
 | 42 | Cloche de notifications | Fadine | 4 | ⚪ | [US-42](US-42.md) |
 | 43 | Tests de bout en bout | Duvalier | 4 | ⚪ | [US-43](US-43.md) |
-| 44 | Mise en production | Laurel | 4 | ⚪ | [US-44](US-44.md) |
+| 44 | Mise en production | Laurel | 4 | 🟠 PR `feature/us-44-mise-en-production` (guide + Docker de production ; aucun déploiement) | [US-44](US-44.md) |
 
 ## Bilan par phase
 
