@@ -17,7 +17,10 @@ class Guardian extends Model
         'full_name',
         'phone_momo',
         'email',
+        'email_notifications',
     ];
+
+    protected $casts = ['email_notifications' => 'boolean'];
 
     public function user(): BelongsTo
     {

@@ -15,7 +15,10 @@ class Payment extends Model
 
     protected $fillable = [
         'uuid',
+        'idempotency_key',
+        'request_hash',
         'enrollment_id',
+        'target_student_fee_id',
         'method',
         'amount',
         'status',
@@ -23,17 +26,31 @@ class Payment extends Model
         'provider_ref',
         'paid_at',
         'received_by',
+        'cash_note',
     ];
 
     protected $casts = [
         'amount' => 'integer',
+        'allocation_target_snapshot' => 'integer',
+        'allocation_intent_recorded' => 'boolean',
         'status' => PaymentStatus::class,
         'paid_at' => 'datetime',
+        'receipt_snapshot' => 'array',
     ];
 
     public function enrollment(): BelongsTo
     {
         return $this->belongsTo(Enrollment::class);
+    }
+
+    /**
+     * @brief Ligne de frais ciblée en priorité lors de la ventilation (US-17 / US-23).
+     *
+     * @return BelongsTo Relation vers `StudentFee`.
+     */
+    public function targetStudentFee(): BelongsTo
+    {
+        return $this->belongsTo(StudentFee::class, 'target_student_fee_id');
     }
 
     public function allocations(): HasMany

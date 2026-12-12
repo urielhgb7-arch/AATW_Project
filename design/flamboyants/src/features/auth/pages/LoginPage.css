@@ -1,0 +1,408 @@
+/* La porte du portail : l'ouverture monogramme, puis la connexion. */
+
+/* ─── L'ouverture ─────────────────────────────────────────────────────── */
+.ouverture {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--profond);
+  color: var(--sur-profond);
+}
+.ouv-calque {
+  position: absolute;
+  inset: 0;
+  background: var(--profond);
+  will-change: transform;
+}
+/* Les deux calques sont identiques au pixel : seule la moitié de chacun se
+   montre, si bien que la coupure reste invisible jusqu'à l'écartement. */
+.ouv-calque.haut {
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
+}
+.ouv-calque.bas {
+  clip-path: polygon(0 50%, 100% 50%, 100% 100%, 0 100%);
+}
+.ouv-nom {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--serif);
+  font-size: clamp(56px, 12.5vw, 210px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.ouv-masque {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0.04em 0.01em 0.16em;
+  margin-bottom: -0.12em;
+  vertical-align: bottom;
+}
+.ouv-lettre {
+  display: inline-block;
+  will-change: transform;
+}
+.ouv-espace {
+  display: inline-block;
+  width: 0.24em;
+}
+.ouv-fleur {
+  position: absolute;
+  pointer-events: none;
+}
+.ouv-etiquette {
+  position: absolute;
+  overflow: hidden;
+  color: var(--sur-profond-gris);
+  font-size: 14px;
+}
+.ouv-etiquette span {
+  display: inline-block;
+}
+.ouv-etiquette:nth-child(1) { top: 15%; left: 12%; }
+.ouv-etiquette:nth-child(2) { bottom: 15%; left: 22%; }
+.ouv-etiquette:nth-child(3) { right: 12%; bottom: 30%; }
+.ouv-passer {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  padding: 10px 14px;
+  border: 1px solid rgb(243 238 226 / 0.2);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--sur-profond-gris);
+  font-size: 13px;
+  transition: color var(--d-survol), border-color var(--d-survol);
+}
+.ouv-passer:hover {
+  color: var(--sur-profond);
+  border-color: rgb(243 238 226 / 0.5);
+}
+
+/* ─── La page ─────────────────────────────────────────────────────────── */
+.connexion-racine {
+  min-height: 100svh;
+}
+.connexion {
+  position: relative;
+  z-index: 61;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  min-height: 100svh;
+  background: var(--fond);
+}
+
+.cx-formulaire {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: 36px clamp(24px, 6vw, 96px);
+}
+.cx-tete {
+  margin-bottom: 40px;
+}
+.cx-carte {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+}
+.cx-titre {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(42px, 4.2vw, 58px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.cx-chapo {
+  margin-top: -6px;
+  color: var(--gris);
+}
+.cx-oeil {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border: 0;
+  border-left: 1px solid var(--trait);
+  background: transparent;
+  color: var(--gris);
+  transition: color var(--d-survol), background-color var(--d-survol);
+}
+.cx-oeil:hover,
+.cx-oeil[aria-pressed='true'] {
+  color: var(--encre);
+  background: var(--voile);
+}
+.cx-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cx-lien {
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size var(--d-etat) var(--courbe);
+}
+.cx-lien:hover {
+  background-size: 100% 1px;
+}
+.cx-faute {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--rayon-petit);
+  background: color-mix(in srgb, var(--flamme) 9%, var(--surface));
+  color: color-mix(in srgb, var(--flamme) 70%, var(--encre));
+  font-size: 14px;
+  animation: modale-entre 400ms var(--courbe) both;
+}
+.cx-faute svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.cx-demo {
+  margin-top: 8px;
+}
+.cx-demo > p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: var(--gris);
+  font-size: 13px;
+}
+.cx-demo > p::before,
+.cx-demo > p::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--trait);
+}
+.cx-espaces {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cx-espace {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--encre);
+  text-decoration: none;
+  transition: border-color var(--d-survol), background-color var(--d-survol), transform var(--d-etat) var(--courbe);
+}
+.cx-espace > svg:first-child {
+  flex: none;
+  color: var(--gris);
+  transition: color var(--d-survol);
+}
+.cx-espace span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.cx-espace b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cx-espace small {
+  overflow: hidden;
+  color: var(--gris);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cx-espace-fleche {
+  flex: none;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity var(--d-survol), transform var(--d-etat) var(--courbe);
+}
+.cx-espace:hover {
+  border-color: color-mix(in srgb, var(--marque) 45%, var(--trait));
+  transform: translateY(-2px);
+}
+.cx-espace:hover > svg:first-child {
+  color: var(--marque);
+}
+.cx-espace:hover .cx-espace-fleche {
+  opacity: 1;
+  transform: none;
+}
+.cx-pied {
+  margin-top: 40px;
+  color: var(--gris);
+  font-size: 13px;
+}
+
+/* Les éléments du formulaire arrivent en cascade une fois la fente ouverte. */
+.apparait {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 700ms ease-out, transform 800ms var(--courbe);
+}
+.entre .apparait {
+  opacity: 1;
+  transform: none;
+}
+
+/* ─── Le panneau ──────────────────────────────────────────────────────── */
+.cx-panneau {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100svh;
+  padding: 40px clamp(28px, 5vw, 72px);
+  background: var(--profond);
+  color: var(--sur-profond);
+  --flamme-fleur: #ef5432;
+}
+.cx-annee {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--sur-profond-gris);
+  font-size: 14px;
+}
+.cx-accroche {
+  position: relative;
+  z-index: 2;
+  max-width: 600px;
+  margin-top: auto;
+}
+.cx-accroche h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(40px, 4.6vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.cx-accroche h2 em {
+  color: #f08a6e;
+}
+.cx-accroche > p {
+  max-width: 46ch;
+  margin-top: 24px;
+  color: var(--sur-profond-gris);
+}
+.cx-faits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 28px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid rgb(243 238 226 / 0.14);
+  list-style: none;
+  color: var(--sur-profond-gris);
+  font-size: 14px;
+}
+.cx-faits b {
+  margin-right: 4px;
+  color: var(--sur-profond);
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 400;
+}
+
+.cx-objet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cx-feuille {
+  position: absolute;
+  top: -4%;
+  right: -10%;
+  width: 78%;
+  color: var(--profond-2);
+  transform: translate(calc(var(--px) * -10px), calc(var(--py) * -10px));
+  transition: transform 1.2s var(--courbe);
+}
+.cx-grande-fleur {
+  position: absolute;
+  top: -1%;
+  right: -9%;
+  transform: translate(calc(var(--px) * 22px), calc(var(--py) * 22px)) rotate(-14deg);
+  transition: transform 1.2s var(--courbe);
+}
+.cx-petite-fleur {
+  position: absolute;
+  top: 9%;
+  right: 47%;
+  opacity: 0.9;
+  transform: translate(calc(var(--px) * 36px), calc(var(--py) * 36px)) rotate(28deg);
+  transition: transform 1.2s var(--courbe);
+}
+
+/* ─── Mobile et tablette ──────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .connexion {
+    grid-template-columns: 1fr;
+  }
+  .cx-panneau {
+    order: -1;
+    min-height: 420px;
+    padding: 28px 20px 32px;
+  }
+  .cx-grande-fleur {
+    top: -150px;
+    right: -170px;
+    scale: 0.55;
+  }
+  .cx-accroche {
+    margin-top: 150px;
+  }
+  .cx-accroche > p {
+    display: none;
+  }
+  .cx-petite-fleur {
+    display: none;
+  }
+  .cx-feuille {
+    width: 120%;
+    right: -40%;
+  }
+  .cx-formulaire {
+    min-height: 0;
+    padding: 32px 20px;
+  }
+  .cx-tete {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .cx-espaces {
+    grid-template-columns: 1fr;
+  }
+  .ouv-etiquette:nth-child(1) { left: 8%; }
+  .ouv-etiquette:nth-child(3) { right: 8%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apparait {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

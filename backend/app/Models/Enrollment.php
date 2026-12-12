@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -50,5 +51,15 @@ class Enrollment extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Frais généraux facultatifs choisis à l'inscription (US-16).
+     * Ils deviennent des lignes de frais à la confirmation.
+     */
+    public function optionalFeeTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(FeeType::class, 'enrollment_optional_fees')
+            ->withTimestamps();
     }
 }

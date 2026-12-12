@@ -1,0 +1,37 @@
+<?php
+
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\DisposablePostgres;
+
+require dirname(__DIR__, 2).'/vendor/autoload.php';
+$app = require dirname(__DIR__, 2).'/bootstrap/app.php';
+$app->make(ConsoleKernel::class)->bootstrap();
+
+try {
+    DisposablePostgres::verify();
+    $input = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
+    DB::select("SELECT set_config('application_name', ?, false)", [$input['name']]);
+    DB::statement("SET lock_timeout = '20s'");
+    $pid = (int) DB::scalar('SELECT pg_backend_pid()');
+    $request = Request::create(
+        '/api/v1/fee-types/'.$input['id'],
+        'PUT', [], [], [],
+        ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer '.$input['token']],
+        json_encode(['code' => $input['code'], 'label' => 'Frais', 'kind' => 'tuition', 'is_mandatory' => false], JSON_THROW_ON_ERROR),
+    );
+    $kernel = $app->make(HttpKernel::class);
+    $response = $kernel->handle($request);
+    $result = [
+        'pid' => $pid,
+        'status' => $response->getStatusCode(),
+        'body' => json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR),
+    ];
+    $kernel->terminate($request, $response);
+    echo json_encode($result, JSON_THROW_ON_ERROR);
+} catch (Throwable $exception) {
+    fwrite(STDERR, get_class($exception).': '.$exception->getMessage()."\n");
+    exit(1);
+}
