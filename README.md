@@ -38,7 +38,6 @@ En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `bac
 
 | US | Ce qui manque |
 | --- | --- |
-| US-26 / US-32 | Remboursements : PR séparées (`feature/us-26-remboursements`, `feature/us-32-branchement-remboursements`). Écran de caisse US-32 non branché. |
-| US-41 | Affichage mobile 360 px : feuille de style responsive et parcours e2e en 360 px. |
-| US-42 | Le lien d'une notification n'est pas encore cliquable (pas d'écran de détail de paiement). |
-| US-44 | Mise en production : guide de déploiement et image Docker de l'API (PR #38 en échec de CI). |
+| US-41 | L'espace parent (US-31, PR #59) n'est pas routé : le parcours mobile 360 px ne couvre encore que la connexion et l'accueil. |
+| US-42 | Cloche de notifications : PR séparée (`feature/us-42-cloche-notifications`). |
+| US-44 | Mise en production : guide de déploiement et image Docker de l'API (PR #38). |

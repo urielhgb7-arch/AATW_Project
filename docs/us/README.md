@@ -50,8 +50,8 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 38 | Rappels d'échéance | Uriel | 4 | 🟡 | [US-38](US-38.md) |
 | 39 | Historique des notifications | Gloria | 4 | 🔁 | [US-39](US-39.md) |
 | 40 | Tableau de bord | Jean-Eudes | 4 | ⚪ | [US-40](US-40.md) |
-| 41 | Affichage mobile 360 px | Armanda | 4 | ⚪ | [US-41](US-41.md) |
-| 42 | Cloche de notifications | Fadine | 4 | 🟠 PR `feature/us-42-cloche-notifications` | [US-42](US-42.md) |
+| 41 | Affichage mobile 360 px | Armanda | 4 | 🟠 PR `feature/us-41-affichage-mobile` (socle ; espace parent après US-31) | [US-41](US-41.md) |
+| 42 | Cloche de notifications | Fadine | 4 | ⚪ | [US-42](US-42.md) |
 | 43 | Tests de bout en bout | Duvalier | 4 | ⚪ | [US-43](US-43.md) |
 | 44 | Mise en production | Laurel | 4 | ⚪ | [US-44](US-44.md) |
 

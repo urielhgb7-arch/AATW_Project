@@ -1,0 +1,116 @@
+/*
+ * US-41 : feuille de style commune, pensée d'abord pour un téléphone de 360 px.
+ * Elle ne fixe ni couleurs ni typographie (maquettes US-09) : seulement ce qui
+ * garantit qu'aucune page ne déborde et que tout reste utilisable au doigt.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Tableaux : défilement horizontal dans leur propre conteneur, jamais dans la page. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll > table {
+  min-width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+@media (max-width: 640px) {
+  /* Un tableau qui n'est pas dans .table-scroll défile quand même dans sa boîte. */
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Formulaires sur une colonne. */
+  form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  main,
+  section {
+    padding-inline: 12px;
+  }
+}
+
+/* Cibles tactiles d'au moins 44 px sur téléphone et écran tactile (WCAG 2.5.5). */
+@media (max-width: 640px), (pointer: coarse) {
+  button,
+  input:not([type='checkbox'], [type='radio'], [type='hidden']),
+  select,
+  textarea,
+  [role='button'] {
+    min-height: 44px;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 24px;
+    height: 24px;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  button {
+    min-width: 44px;
+  }
+
+  /* 16 px évitent le zoom automatique d'iOS au focus d'un champ. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

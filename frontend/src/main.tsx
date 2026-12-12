@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from '@/app/App';
 import { createQueryClient } from '@/app/queryClient';
+import '@/styles/responsive.css';
 
 /** Simulation de l'API : développement uniquement, jamais dans un build. */
 async function startMocks(): Promise<void> {
