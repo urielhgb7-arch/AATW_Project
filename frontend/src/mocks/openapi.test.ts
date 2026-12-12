@@ -52,6 +52,7 @@ describe('MSW branché sur docs/openapi.yaml', () => {
   it('n’a qu’une liste connue d’opérations publiques', () => {
     expect(operations.filter((op) => op.isPublic).map((op) => op.path)).toEqual([
       '/auth/login',
+      '/auth/guardian-activation',
       '/webhooks/momo',
     ]);
   });
