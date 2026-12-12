@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useMe } from '@/features/auth/api';
-import { paths } from './paths';
+import { parentPaths, paths } from './paths';
 
 export function HomePage() {
   const { data: user, isPending, isError } = useMe();
@@ -26,6 +26,7 @@ export function HomePage() {
           )}
         </nav>
       )}
+      {user?.role === 'guardian' && <Link to={parentPaths.root}>Mon espace parent</Link>}
     </main>
   );
 }
