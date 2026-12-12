@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\GuardianActivationController;
 use App\Http\Controllers\Api\V1\GuardianController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
 use App\Http\Controllers\Api\V1\MomoPaymentController;
+use App\Http\Controllers\Api\V1\MyNotificationController;
 use App\Http\Controllers\Api\V1\NotificationLogController;
 use App\Http\Controllers\Api\V1\OpenFeesController;
 use App\Http\Controllers\Api\V1\OverdueStatsController;
@@ -140,6 +141,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- US-29 / US-38 / US-39 Notifications (Gloria, Uriel) --------------
     Route::post('/notifications/reminders/run', [ReminderController::class, 'run'])
         ->middleware(['role:admin', 'throttle:5,1']);
+
+    // --- US-42 Cloche de notifications (Fadine) ---------------------------
+    Route::get('/notifications', [MyNotificationController::class, 'index'])
+        ->middleware('role:admin|accountant|secretary|guardian')->name('api.notifications.index');
+    Route::patch('/notifications/{id}/read', [MyNotificationController::class, 'read'])
+        ->middleware('role:admin|accountant|secretary|guardian')->whereUuid('id')->name('api.notifications.read');
 
     Route::get('/notification-logs', [NotificationLogController::class, 'index'])
         ->middleware('role:admin|accountant')
