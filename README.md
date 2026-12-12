@@ -40,4 +40,3 @@ En bref : PHP 8.4, PostgreSQL uniquement, `docker compose up -d`, puis dans `bac
 | US | Ce qui manque |
 | --- | --- |
 | US-44 | Aucun déploiement public. Bloquant : passerelle Mobile Money réelle (US-28, PR #61) ; le pilote `fake` est refusé en production. |
-| US-10 | Image Docker de développement de l'API : PR #38 (CI verte), à fusionner. |

@@ -19,7 +19,7 @@ Légende : ✅ fusionnée · 🟢 en partie fusionnée · 🟠 PR ouverte · �
 | 07 | Socle SPA React | Jean-Eudes | 1 | ✅ | [US-07](US-07.md) |
 | 08 | Page de connexion | Armanda | 1 | ⚪ | [US-08](US-08.md) |
 | 09 | Maquettes et composants partagés | Fadine | 1 | 🟢 maquettes ; composants ⚪ | [US-07](US-07.md) |
-| 10 | CI et Docker | Duvalier | 1 | 🟢 CI ; Docker 🟡 | [US-10](US-10.md) |
+| 10 | CI et Docker | Duvalier | 1 | ✅ CI et Docker (PR #38) | [US-10](US-10.md) |
 | 11 | Données de démonstration | Duvalier | 1 | 🟡 | [US-10](US-10.md) |
 | 12 | Référentiels | Stane | 2 | 🟠 PR #21 | [US-12](US-12.md) |
 | 13 | Élèves et parents | Elziana | 2 | ⚪ **bloquante** | [US-13](US-13.md) |
