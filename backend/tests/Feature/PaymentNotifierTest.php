@@ -156,6 +156,33 @@ class PaymentNotifierTest extends TestCase
         ]);
     }
 
+    public function test_email_preference_disables_only_email_and_is_rechecked_after_queueing(): void
+    {
+        Notification::fake();
+        [, $guardian, $payment] = $this->enrollmentWithPayer(25000);
+        $guardian->update(['email_notifications' => false]);
+        $this->notifier->paymentSucceeded($payment->fresh());
+        Notification::assertSentTo($guardian->user, PaymentSucceededNotification::class,
+            fn ($notification, $channels) => $channels === ['database']);
+        $this->assertDatabaseMissing('notification_logs', ['guardian_id' => $guardian->id, 'channel' => 'email']);
+        $guardian->update(['email_notifications' => true]);
+        $this->notifier->paymentSucceeded($payment->fresh());
+        $notification = Notification::sent($guardian->user, PaymentSucceededNotification::class)->last();
+        $guardian->update(['email_notifications' => false]);
+        $this->assertFalse($notification->shouldSend($guardian->user, 'mail'));
+        $this->assertTrue($notification->shouldSend($guardian->user, 'database'));
+        $this->assertDatabaseHas('notification_logs', ['id' => $notification->notificationLogIds['mail'], 'status' => 'failed']);
+    }
+
+    public function test_guardian_without_account_and_opted_out_gets_no_email(): void
+    {
+        Notification::fake();
+        [, $guardian, $payment] = $this->enrollmentWithPayer(25000, ['user_id' => null, 'email' => 'parent@example.test', 'email_notifications' => false]);
+        $this->notifier->paymentSucceeded($payment);
+        Notification::assertNothingSent();
+        $this->assertDatabaseMissing('notification_logs', ['guardian_id' => $guardian->id]);
+    }
+
     public function test_a_guardian_without_any_contact_is_logged_as_failed_without_crashing(): void
     {
         Notification::fake();

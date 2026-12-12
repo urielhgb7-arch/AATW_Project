@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 /**
  * US-22 : aucune route de l'API n'est joignable sans jeton Sanctum.
- * Critères : toute route /api/v1 sauf ping, webhook et connexion, présente ou future, porte auth:sanctum
+ * Critères : toute route /api/v1 sauf ping, webhook, connexion et activation parent, présente ou future, porte auth:sanctum
  * et répond 401 sans jeton. La connexion (US-03) est publique par nature, mais limitée en débit.
  */
 class RouteAuthenticationTest extends TestCase
@@ -17,7 +17,7 @@ class RouteAuthenticationTest extends TestCase
     {
         // Le webhook se vérifie par signature (US-18), le ping est le contrôle de vie de la CI,
         // la connexion (US-03) délivre le jeton : elle ne peut pas l'exiger.
-        $public = ['api/v1/ping', 'api/v1/webhooks/momo', 'api/v1/auth/login'];
+        $public = ['api/v1/ping', 'api/v1/webhooks/momo', 'api/v1/auth/login', 'api/v1/auth/guardian-activation'];
 
         $routes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route) => str_starts_with($route->uri(), 'api/v1/') && ! in_array($route->uri(), $public, true));
@@ -42,6 +42,15 @@ class RouteAuthenticationTest extends TestCase
         $this->assertNotNull($login, 'La route POST /api/v1/auth/login doit exister.');
         $this->assertNotContains('auth:sanctum', $login->gatherMiddleware());
         $this->assertContains('throttle:login', $login->gatherMiddleware());
+    }
+
+    public function test_guardian_activation_is_public_but_rate_limited(): void
+    {
+        $route = collect(Route::getRoutes()->getRoutes())
+            ->first(fn ($route) => $route->uri() === 'api/v1/auth/guardian-activation' && in_array('POST', $route->methods(), true));
+        $this->assertNotNull($route);
+        $this->assertNotContains('auth:sanctum', $route->gatherMiddleware());
+        $this->assertContains('throttle:guardian-activation', $route->gatherMiddleware());
     }
 
     /**

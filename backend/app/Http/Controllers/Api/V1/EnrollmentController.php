@@ -8,6 +8,7 @@ use App\Http\Requests\ReferenceListRequest;
 use App\Http\Resources\EnrollmentResource;
 use App\Http\Resources\StudentFeeResource;
 use App\Models\Enrollment;
+use App\Models\Student;
 use App\Services\Fees\FeeGenerator;
 use App\Services\Fees\GeneralFeeService;
 use Illuminate\Http\JsonResponse;
@@ -40,6 +41,10 @@ class EnrollmentController extends Controller
         $validated = $request->validated();
 
         $enrollment = DB::transaction(function () use ($validated, $generalFeeService): Enrollment {
+            // Serialize enrollment creation with a student's archive operation.
+            if (! Student::query()->whereKey($validated['student_id'])->where('status', '!=', 'archived')->lockForUpdate()->first()) {
+                throw ValidationException::withMessages(['student_id' => 'Élève introuvable ou archivé.']);
+            }
             $enrollment = Enrollment::query()->create([
                 'student_id' => $validated['student_id'],
                 'academic_year_id' => $validated['academic_year_id'],

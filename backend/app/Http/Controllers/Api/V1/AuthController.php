@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +33,8 @@ class AuthController extends Controller
             ->first();
 
         // Même réponse pour un e-mail inconnu et un mauvais mot de passe : on ne révèle pas quels comptes existent.
-        if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
+        if (! $user || ! Hash::check($request->validated('password'), $user->password)
+            || ($user->guardian && DB::table('guardian_activation_tokens')->where('guardian_id', $user->guardian->id)->exists())) {
             throw ValidationException::withMessages([
                 'email' => ['Adresse e-mail ou mot de passe incorrect.'],
             ]);

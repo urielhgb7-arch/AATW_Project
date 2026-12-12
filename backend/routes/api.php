@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\CashPaymentController;
 use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\FeeScheduleController;
 use App\Http\Controllers\Api\V1\FeeTypeController;
+use App\Http\Controllers\Api\V1\GuardianActivationController;
+use App\Http\Controllers\Api\V1\GuardianController;
 use App\Http\Controllers\Api\V1\InstallmentPlanController;
 use App\Http\Controllers\Api\V1\MomoPaymentController;
 use App\Http\Controllers\Api\V1\NotificationLogController;
@@ -17,9 +19,12 @@ use App\Http\Controllers\Api\V1\PaymentReceiptController;
 use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\SchoolClassController;
 use App\Http\Controllers\Api\V1\StatsController;
+use App\Http\Controllers\Api\V1\StudentController;
+use App\Http\Controllers\Api\V1\StudentGuardianController;
 use App\Http\Controllers\Webhooks\MomoWebhookController;
 use App\Http\Middleware\RequireReferenceRole;
 use App\Http\Middleware\RequireStatsRole;
+use App\Http\Middleware\RequireStudentGuardianRole;
 use App\Models\AcademicYear;
 use App\Models\FeeSchedule;
 use App\Models\FeeType;
@@ -49,6 +54,8 @@ Route::get('/ping', fn () => response()->json(['status' => 'ok']))->name('api.pi
 Route::post('/auth/login', [AuthController::class, 'login'])
     ->middleware('throttle:login')
     ->name('api.auth.login');
+
+Route::post('/auth/guardian-activation', [GuardianActivationController::class, 'activate'])->middleware('throttle:guardian-activation');
 
 Route::middleware('auth:sanctum')->group(function () {
     // --- US-03 Authentification : routes protégées (Elziana) -------------
@@ -95,6 +102,22 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
     // --- US-13 Élèves et parents (Elziana) --------------------------------
+    Route::middleware(RequireStudentGuardianRole::class)->group(function (): void {
+        Route::get('/students', [StudentController::class, 'index']);
+        Route::post('/students', [StudentController::class, 'store']);
+        Route::get('/students/{student}', [StudentController::class, 'show'])->where('student', ReferenceRouteId::pattern());
+        Route::put('/students/{student}', [StudentController::class, 'update'])->where('student', ReferenceRouteId::pattern());
+        Route::delete('/students/{student}', [StudentController::class, 'destroy'])->where('student', ReferenceRouteId::pattern());
+        Route::post('/students/{student}/guardians', StudentGuardianController::class)->where('student', ReferenceRouteId::pattern());
+
+        Route::get('/guardians', [GuardianController::class, 'index']);
+        Route::post('/guardians', [GuardianController::class, 'store']);
+        Route::get('/guardians/{guardian}', [GuardianController::class, 'show'])->where('guardian', ReferenceRouteId::pattern());
+        Route::put('/guardians/{guardian}', [GuardianController::class, 'update'])->where('guardian', ReferenceRouteId::pattern());
+        Route::delete('/guardians/{guardian}', [GuardianController::class, 'destroy'])->where('guardian', ReferenceRouteId::pattern());
+        Route::post('/guardians/{guardian}/activation', [GuardianActivationController::class, 'resend'])->where('guardian', ReferenceRouteId::pattern())->middleware('throttle:guardian-activation');
+
+    });
 
     // --- US-14 / US-15 Inscriptions et relevés (Amos, Elziana) ------------
     Route::post('enrollments', [EnrollmentController::class, 'store']);
